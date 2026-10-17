@@ -3,7 +3,7 @@
   const doc = document.documentElement;
   const header = document.querySelector('[data-header]');
   const toggle = document.querySelector('[data-nav-toggle]');
-  const desktop = window.matchMedia('(min-width: 1141px)');
+  const desktop = window.matchMedia('(min-width: 1241px)');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* Header: solid once the page scrolls. */

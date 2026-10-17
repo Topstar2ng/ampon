@@ -15,7 +15,12 @@ $page = ($page ?? []) + [
     'crumbs'      => [],
     'body_class'  => '',
 ];
+// Admin → Pages can override the title and description of any page.
+$__meta = pageMetaOverride($page['path']);
+if (!empty($__meta['title'])) $page['title'] = $__meta['title'];
+if (!empty($__meta['description'])) $page['description'] = $__meta['description'];
 $fullTitle = $page['path'] === '/' ? $page['title'] : $page['title'] . ' | AMPON';
+if (empty($page['noindex'])) trackPageView($fullTitle);
 $canonical = abs_url($page['path']);
 $ogImage   = abs_url($page['image']);
 
@@ -31,8 +36,8 @@ $graph = [
         'foundingDate'  => (string)ORG['founded'],
         'slogan'        => ORG['tagline'],
         'description'   => 'Professional association uniting meteorologists across Nigeria to advance weather and climate science, professional standards, public awareness and climate resilience.',
-        'email'         => ORG['emails'][0],
-        'telephone'     => ORG['phones'][0],
+        'email'         => org('email'),
+        'telephone'     => org('phone'),
         'address'       => [
             '@type'           => 'PostalAddress',
             'streetAddress'   => ORG['address']['street'],
@@ -42,10 +47,10 @@ $graph = [
         ],
         'areaServed'    => ['@type' => 'Country', 'name' => 'Nigeria'],
         'knowsAbout'    => ['Meteorology', 'Climate change', 'Weather forecasting', 'Early warning systems', 'Climate resilience', 'Aviation meteorology'],
-        'sameAs'        => array_values(ORG['social']),
+        'sameAs'        => [org('x'), org('facebook')],
         'contactPoint'  => [[
             '@type' => 'ContactPoint', 'contactType' => 'customer support',
-            'telephone' => ORG['phones'][0], 'email' => ORG['emails'][0], 'areaServed' => 'NG', 'availableLanguage' => ['English'],
+            'telephone' => org('phone'), 'email' => org('email'), 'areaServed' => 'NG', 'availableLanguage' => ['English'],
         ]],
     ],
     [
@@ -118,10 +123,11 @@ foreach ($page['schema'] as $node) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="<?= asset('css/main.css') ?>">
 <script src="<?= asset('js/main.js') ?>" defer></script>
-<?php if (ADS_ENABLED && ($page['ads'] ?? true)): ?>
+<?php if (ADS_ENABLED && getSetting('adsense_enabled', '1') === '1' && ($page['ads'] ?? true)): ?>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<?= e(ADSENSE_CLIENT) ?>" crossorigin="anonymous"></script>
 <?php endif; ?>
 <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
+<?= $page['head'] ?? '' ?>
 </head>
 <body class="<?= e($page['body_class']) ?>">
 <a class="skip-link" href="#main">Skip to content</a>

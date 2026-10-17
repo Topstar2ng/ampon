@@ -13,5 +13,13 @@ esac
 
 # No --delete: the production document root also holds the member portal
 # (signin.php, register.php, blog.php, forms/, …), which must be left in place.
-rsync -avz --exclude '.DS_Store' public/ "$TARGET"
+# Never ship local secrets or local test uploads; the server keeps its own.
+rsync -avz --exclude '.DS_Store' --exclude 'includes/config.local.php' --exclude '_qa.html' \
+  --include 'uploads/' --include 'uploads/.htaccess' --exclude 'uploads/**' \
+  public/ "$TARGET"
+
+# Apply any new database updates (safe to repeat).
+HOST=$([ "${1:-staging}" = production ] && echo ampon.org || echo ampon.techdavez.com)
+DOCROOT=${TARGET#*:}
+ssh "${TARGET%%:*}" "php ~/${DOCROOT%/}/database/migrate.php $HOST"
 echo "Deployed to $TARGET"

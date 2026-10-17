@@ -16,7 +16,7 @@ echo page_hero([
     'eyebrow' => 'Donate',
     'title'   => 'Your gift helps Nigeria <span class="accent">weather the future</span>',
     'lead'    => 'Your support is more than a donation — it is an investment in Nigeria’s meteorological capability and environmental resilience, safeguarding lives, property and the land.',
-    'actions' => '<a class="btn btn--amber btn--lg" href="#give">Give now' . icon('arrow-right', 'icon icon--sm') . '</a>',
+    'actions' => '<a class="btn btn--amber btn--lg" href="' . (paystackEnabled() ? '#give-online' : '#give') . '">Give now' . icon('arrow-right', 'icon icon--sm') . '</a>',
 ]);
 ?>
 
@@ -37,6 +37,46 @@ echo page_hero([
   </div>
 </section>
 
+<?php if (paystackEnabled()): ?>
+<section class="section" id="give-online">
+  <div class="container split split--top">
+    <div class="reveal">
+      <p class="eyebrow">Give online</p>
+      <h2>Donate securely <span class="accent">in seconds</span></h2>
+      <p class="lead mt-s">Pay by card, bank transfer or USSD through Paystack. You’ll get an emailed receipt straight away.</p>
+      <ul class="check-list">
+        <li><span class="tick"><?= icon('check') ?></span><span>Secure checkout — AMPON never sees your card details</span></li>
+        <li><span class="tick"><?= icon('check') ?></span><span>Choose where your gift goes</span></li>
+        <li><span class="tick"><?= icon('check') ?></span><span>Instant receipt for your records</span></li>
+      </ul>
+      <?php if (paystackTestMode()): ?><p class="callout"><strong>Test mode:</strong> online payments on this site are not live yet; no money will be charged.</p><?php endif; ?>
+    </div>
+    <div class="reveal">
+      <form class="form-card" action="/pay/donate" method="post">
+        <?= form_guard('give') ?>
+        <?php if (($_GET['form'] ?? '') === 'give' && !empty($_GET['msg'])): ?><div class="form-status is-error"><?= e((string)$_GET['msg']) ?></div><?php endif; ?>
+        <fieldset class="amount-picker">
+          <legend class="field-legend">Amount</legend>
+          <?php foreach ([5000, 10000, 25000, 50000, 100000] as $i => $amt): ?>
+            <label><input type="radio" name="amount" value="<?= $amt ?>"<?= $i === 1 ? ' checked' : '' ?>><span>₦<?= number_format($amt) ?></span></label>
+          <?php endforeach; ?>
+          <label><input type="radio" name="amount" value="other"><span>Other</span></label>
+        </fieldset>
+        <div class="form-grid form-grid--2 mt-s">
+          <div class="field span-2"><label for="g-other">Other amount (₦) <span class="opt">(if “Other”)</span></label><input id="g-other" name="amount_other" inputmode="numeric" placeholder="e.g. 15000"></div>
+          <div class="field"><label for="g-name">Full name</label><input id="g-name" name="name" autocomplete="name" required></div>
+          <div class="field"><label for="g-email">Email</label><input id="g-email" type="email" name="email" autocomplete="email" required></div>
+          <div class="field span-2"><label for="g-purpose">Direct my gift to</label>
+            <select id="g-purpose" name="purpose"><?php foreach (DONATION_PURPOSES as $d): ?><option><?= e($d) ?></option><?php endforeach; ?></select></div>
+          <div class="field span-2"><label for="g-msg">Message <span class="opt">(optional)</span></label><input id="g-msg" name="message" maxlength="500"></div>
+        </div>
+        <div class="form-foot"><p>Processed securely by Paystack.</p><button class="btn btn--amber btn--lg" type="submit"><?= icon('heart', 'icon icon--sm') ?>Donate now</button></div>
+      </form>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
+
 <section class="section section--tint" id="give">
   <div class="container split split--top">
     <div class="reveal">
@@ -44,14 +84,14 @@ echo page_hero([
       <h2>Make your <span class="accent">donation</span></h2>
       <p class="lead mt-s">Transfer any amount to the Association’s official account. Then let us know about your gift using the form, so we can thank you and keep you updated on its impact.</p>
       <dl class="bank-card mt-m">
-        <dt>Bank</dt><dd><?= e(ORG['bank']['bank']) ?></dd>
-        <dt>Account name</dt><dd><?= e(ORG['bank']['name']) ?></dd>
+        <dt>Bank</dt><dd><?= e(org('bank')) ?></dd>
+        <dt>Account name</dt><dd><?= e(org('bank_name')) ?></dd>
         <dt>Account number</dt>
-        <dd class="acct"><?= e(ORG['bank']['account']) ?>
-          <button class="copy-btn" type="button" data-copy="<?= e(ORG['bank']['account']) ?>"><?= icon('copy', 'icon icon--xs') ?><span>Copy</span></button>
+        <dd class="acct"><?= e(org('bank_no')) ?>
+          <button class="copy-btn" type="button" data-copy="<?= e(org('bank_no')) ?>"><?= icon('copy', 'icon icon--xs') ?><span>Copy</span></button>
         </dd>
       </dl>
-      <div class="callout"><strong>Giving from outside Nigeria, or want to give online?</strong> Contact us at <a href="mailto:<?= e(ORG['emails'][0]) ?>"><?= e(ORG['emails'][0]) ?></a> and we will share the best way to send your gift.</div>
+      <div class="callout"><strong>Giving from outside Nigeria, or want to give online?</strong> Contact us at <a href="mailto:<?= e(org('email')) ?>"><?= e(org('email')) ?></a> and we will share the best way to send your gift.</div>
     </div>
     <div class="reveal">
       <form class="form-card" action="/submit" method="post" data-ajax-form>

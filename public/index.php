@@ -4,7 +4,7 @@ require __DIR__ . '/includes/functions.php';
 
 $page = [
     'title'       => 'Association of Meteorological Professionals of Nigeria | AMPON',
-    'description' => 'AMPON unites ' . STATS['members'] . '+ meteorologists across Nigeria to advance weather and climate science, early warnings and climate action. Partner, donate or join us.',
+    'description' => 'AMPON unites ' . siteStat('members') . '+ meteorologists across Nigeria to advance weather and climate science, early warnings and climate action. Partner, donate or join us.',
     'path'        => '/',
 ];
 require __DIR__ . '/includes/header.php';
@@ -23,8 +23,8 @@ require __DIR__ . '/includes/header.php';
       </div>
     </div>
     <dl class="hero-stats">
-      <div class="hero-stat"><dt class="sr-only">Members</dt><dd class="mt-0"><strong><span data-count="<?= STATS['members'] ?>"><?= STATS['members'] ?></span>+</strong><span class="hero-stat__label">Registered professionals</span></dd></div>
-      <div class="hero-stat"><dt class="sr-only">Organisations</dt><dd class="mt-0"><strong><span data-count="<?= STATS['organisations'] ?>"><?= STATS['organisations'] ?></span>+</strong><span class="hero-stat__label">Employer organisations</span></dd></div>
+      <div class="hero-stat"><dt class="sr-only">Members</dt><dd class="mt-0"><strong><span data-count="<?= siteStat('members') ?>"><?= siteStat('members') ?></span>+</strong><span class="hero-stat__label">Registered professionals</span></dd></div>
+      <div class="hero-stat"><dt class="sr-only">Organisations</dt><dd class="mt-0"><strong><span data-count="<?= siteStat('organisations') ?>"><?= siteStat('organisations') ?></span>+</strong><span class="hero-stat__label">Employer organisations</span></dd></div>
       <div class="hero-stat"><dt class="sr-only">Zones</dt><dd class="mt-0"><strong><?= STATS['zones'] ?></strong><span class="hero-stat__label">Geopolitical zones represented</span></dd></div>
       <div class="hero-stat"><dt class="sr-only">Founded</dt><dd class="mt-0"><strong><?= ORG['founded'] ?></strong><span class="hero-stat__label">Founded · CAC registered <?= ORG['registered'] ?></span></dd></div>
     </dl>
@@ -239,6 +239,39 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 
+<?php $latest = getPosts(['limit' => 3]); $nextEvent = getEvents('upcoming', 1)[0] ?? null; ?>
+<?php if ($latest || $nextEvent): ?>
+<!-- News & events -->
+<section class="section">
+  <div class="container">
+    <div class="section-head section-head--split reveal">
+      <div>
+        <p class="eyebrow">Latest from AMPON</p>
+        <h2>News &amp; <span class="accent">events</span></h2>
+      </div>
+      <p>Announcements, climate insight and dates for the diary. <a href="/news">All news</a> · <a href="/events">All events</a></p>
+    </div>
+    <?php if ($nextEvent): ?>
+      <a class="event-card reveal mb-m" href="<?= e(eventUrl($nextEvent)) ?>">
+        <div class="event-card__date"><span><?= e(date('M', strtotime($nextEvent['starts_at']))) ?></span><strong><?= e(date('j', strtotime($nextEvent['starts_at']))) ?></strong><span><?= e(date('Y', strtotime($nextEvent['starts_at']))) ?></span></div>
+        <div class="event-card__media"><img src="<?= e($nextEvent['image'] ?: '/assets/img/photos/storm-clouds-1600.webp') ?>" alt="" loading="lazy" width="800" height="500"></div>
+        <div class="event-card__body"><span class="pill pill--amber">Upcoming event</span><h3 class="mt-s"><?= e($nextEvent['title']) ?></h3><p class="muted small"><?= e(eventDate($nextEvent)) ?><?= $nextEvent['city'] ? ' · ' . e($nextEvent['city']) : '' ?></p></div>
+      </a>
+    <?php endif; ?>
+    <?php if ($latest): ?>
+      <div class="grid grid-3 reveal-stagger">
+        <?php foreach ($latest as $p): ?>
+          <a class="photo-card" href="<?= e(postUrl($p)) ?>">
+            <div class="photo-card__media"><img src="<?= e(postImage($p)) ?>" alt="" loading="lazy" width="800" height="600"><span class="photo-card__tag"><?= e($p['category']) ?></span></div>
+            <div class="photo-card__body"><p class="muted small"><?= e(niceDate($p['published_at'], 'j F Y')) ?></p><h3 class="mt-s"><?= e($p['title']) ?></h3><p class="mt-s"><?= e($p['excerpt'] ?: excerptOf((string)$p['body'])) ?></p><span class="link-arrow">Read more<?= icon('arrow-right', 'icon icon--sm') ?></span></div>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </div>
+</section>
+<?php endif; ?>
+
 <!-- Affiliations -->
 <section class="section section--tint">
   <div class="container">
@@ -250,9 +283,9 @@ require __DIR__ . '/includes/header.php';
       <p>Our affiliations with agencies and professional bodies in aviation, defence and atmospheric science connect members to knowledge, training and opportunity.</p>
     </div>
     <div class="partner-grid reveal-stagger">
-      <?php foreach (AFFILIATIONS as $a): ?>
+      <?php foreach (getAffiliations() as $a): ?>
         <a class="partner" href="<?= e($a['url']) ?>" target="_blank" rel="noopener">
-          <img src="/assets/img/partners/<?= e($a['logo']) ?>" alt="<?= e($a['name']) ?> logo" width="64" height="64" loading="lazy">
+          <img src="<?= e($a['logo']) ?>" alt="<?= e($a['name']) ?> logo" width="64" height="64" loading="lazy">
           <h3><?= e($a['name']) ?></h3>
           <p><?= e($a['text']) ?></p>
         </a>

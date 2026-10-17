@@ -24,8 +24,8 @@
         </a>
         <p>Founded in <?= ORG['founded'] ?> and registered with the Corporate Affairs Commission in <?= ORG['registered'] ?>, AMPON is the professional home of Nigeria’s meteorologists — advancing weather and climate science for a safer, greener nation.</p>
         <div class="social">
-          <a href="<?= e(ORG['social']['x']) ?>" aria-label="AMPON on X" rel="noopener" target="_blank"><?= icon('x') ?></a>
-          <a href="<?= e(ORG['social']['facebook']) ?>" aria-label="AMPON on Facebook" rel="noopener" target="_blank"><?= icon('facebook') ?></a>
+          <a href="<?= e(org('x')) ?>" aria-label="AMPON on X" rel="noopener" target="_blank"><?= icon('x') ?></a>
+          <a href="<?= e(org('facebook')) ?>" aria-label="AMPON on Facebook" rel="noopener" target="_blank"><?= icon('facebook') ?></a>
         </div>
       </div>
 
@@ -54,21 +54,22 @@
       <nav class="footer-col" aria-label="Member portal">
         <h2>Members</h2>
         <ul>
-          <li><a href="<?= e(PORTAL_URL) ?>/signin.php">Member sign in</a></li>
-          <li><a href="<?= e(PORTAL_URL) ?>/register.php">Apply for membership</a></li>
-          <li><a href="<?= e(PORTAL_URL) ?>/applycertificate.html">Certificate application</a></li>
-          <li><a href="<?= e(PORTAL_URL) ?>/blog.php">News &amp; blog</a></li>
+          <li><a href="/portal/login">Member sign in</a></li>
+          <li><a href="/portal/register">Apply for membership</a></li>
+          <li><a href="/portal">Dues &amp; certificates</a></li>
+          <li><a href="/verify">Verify a certificate</a></li>
+          <li><a href="/news">News</a></li>
         </ul>
       </nav>
 
       <div class="footer-col footer-contact">
         <h2>Contact</h2>
         <address>
-          <p><?= icon('pin', 'icon icon--sm') ?><span><?= e(ORG['address']['street']) ?>, <?= e(ORG['address']['locality']) ?>, Nigeria</span></p>
-          <?php foreach (ORG['phones'] as $ph): ?>
+          <p><?= icon('pin', 'icon icon--sm') ?><span><?= e(org('address')) ?>, Nigeria</span></p>
+          <?php foreach (orgPhones() as $ph): ?>
             <p><?= icon('phone', 'icon icon--sm') ?><a href="<?= e(tel($ph)) ?>"><?= e($ph) ?></a></p>
           <?php endforeach; ?>
-          <p><?= icon('mail', 'icon icon--sm') ?><a href="mailto:<?= e(ORG['emails'][0]) ?>"><?= e(ORG['emails'][0]) ?></a></p>
+          <p><?= icon('mail', 'icon icon--sm') ?><a href="mailto:<?= e(org('email')) ?>"><?= e(org('email')) ?></a></p>
         </address>
       </div>
     </div>

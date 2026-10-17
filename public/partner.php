@@ -41,7 +41,7 @@ echo page_hero([
       <p>We are the only professional association dedicated to Nigeria’s meteorologists. When you partner with us, you work directly with the experts behind the country’s weather and climate services.</p>
     </div>
     <div class="grid grid-4 reveal-stagger">
-      <article class="card"><span class="icon-badge"><?= icon('users') ?></span><h3><?= STATS['members'] ?>+ experts</h3><p>Professionals across aviation, agriculture, marine, energy, defence and research.</p></article>
+      <article class="card"><span class="icon-badge"><?= icon('users') ?></span><h3><?= siteStat('members') ?>+ experts</h3><p>Professionals across aviation, agriculture, marine, energy, defence and research.</p></article>
       <article class="card"><span class="icon-badge icon-badge--sky"><?= icon('globe') ?></span><h3>Nationwide reach</h3><p>Members in all six geopolitical zones, from Kano to Lagos to the Niger Delta.</p></article>
       <article class="card"><span class="icon-badge icon-badge--amber"><?= icon('shield') ?></span><h3>Accountable</h3><p>CAC-registered and governed by a constitution, a Board of Trustees and an elected executive.</p></article>
       <article class="card"><span class="icon-badge icon-badge--navy"><?= icon('trend') ?></span><h3>High return</h3><p>Early warning systems return up to nine times their cost in avoided losses.</p></article>
@@ -177,8 +177,8 @@ echo page_hero([
         <?php endforeach; ?>
       </div>
       <div class="info-list mt-m">
-        <div class="info-item"><span class="icon-badge"><?= icon('phone') ?></span><div><h3>Prefer to talk?</h3><?php foreach (ORG['phones'] as $ph): ?><a href="<?= e(tel($ph)) ?>"><?= e($ph) ?></a><?php endforeach; ?></div></div>
-        <div class="info-item"><span class="icon-badge icon-badge--sky"><?= icon('mail') ?></span><div><h3>Email the secretariat</h3><?php foreach (ORG['emails'] as $em): ?><a href="mailto:<?= e($em) ?>"><?= e($em) ?></a><?php endforeach; ?></div></div>
+        <div class="info-item"><span class="icon-badge"><?= icon('phone') ?></span><div><h3>Prefer to talk?</h3><?php foreach (orgPhones() as $ph): ?><a href="<?= e(tel($ph)) ?>"><?= e($ph) ?></a><?php endforeach; ?></div></div>
+        <div class="info-item"><span class="icon-badge icon-badge--sky"><?= icon('mail') ?></span><div><h3>Email the secretariat</h3><?php foreach (orgEmails() as $em): ?><a href="mailto:<?= e($em) ?>"><?= e($em) ?></a><?php endforeach; ?></div></div>
       </div>
     </div>
   </div>

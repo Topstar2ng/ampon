@@ -1,3 +1,6 @@
 ampon-data/
 source-photos/
 .DS_Store
+public/includes/config.local.php
+public/uploads/*
+!public/uploads/.htaccess

@@ -15,14 +15,32 @@ ErrorDocument 404 /404.php
   RewriteCond %{HTTP_HOST} ^www\.ampon\.org$ [NC]
   RewriteRule ^ https://ampon.org%{REQUEST_URI} [L,R=301]
 
-  # Legacy URLs from the previous website
+  # Internal folders are never served
+  RewriteRule ^(includes|lib|database|cron)(/|$) - [F,L]
+  RewriteRule ^portal/_ - [F,L]
+
+  # Legacy URLs from the previous website and member portal
   RewriteRule ^index\.(php|html)$ / [L,R=301]
   RewriteRule ^donations\.php$ /donate [L,R=301]
   RewriteRule ^termsandcondition\.html$ /privacy [L,R=301]
+  RewriteRule ^signin\.php$ /portal/login [L,R=301]
+  RewriteRule ^register\.php$ /portal/register [L,R=301]
+  RewriteRule ^applycertificate\.html$ /portal [L,R=301]
+  RewriteRule ^blog\.php$ /news [L,R=301]
 
   # Public pages are served without ".php" (member-portal .php pages are left untouched)
-  RewriteCond %{THE_REQUEST} \s/(about|climate-action|programmes|membership|partner|donate|events|contact|constitution|privacy|credits)\.php[\s?] [NC]
+  RewriteCond %{THE_REQUEST} \s/(about|climate-action|programmes|membership|partner|donate|events|news|verify|contact|constitution|privacy|credits)\.php[\s?] [NC]
   RewriteRule ^ /%1 [L,R=301]
+
+  # Dynamic routes
+  RewriteRule ^news/feed/?$ news-feed.php [L]
+  RewriteRule ^news/([a-z0-9-]+)/?$ news-post.php?slug=$1 [L,QSA]
+  RewriteRule ^events/([a-z0-9-]+)/?$ event.php?slug=$1 [L,QSA]
+  RewriteRule ^pay/([a-z]+)/?$ pay.php?action=$1 [L,QSA]
+  RewriteRule ^newsletter/(confirm|unsubscribe)/([a-f0-9]{32})/?$ newsletter.php?action=$1&token=$2 [L,QSA]
+  RewriteRule ^portal/?$ portal/index.php [L,QSA]
+  RewriteCond %{DOCUMENT_ROOT}/portal/$1.php -f
+  RewriteRule ^portal/([a-z-]+)/?$ portal/$1.php [L,QSA]
 
   # Generated files
   RewriteRule ^sitemap\.xml$ sitemap.php [L]

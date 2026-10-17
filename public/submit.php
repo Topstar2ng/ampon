@@ -1,6 +1,8 @@
 <?php
 /**
- * Handles every website form (contact, partner, donation, newsletter).
+ * Handles the public website forms (contact, partner, donation notice, newsletter).
+ * Saves to the database (Admin → Inbox / Payments / Newsletter), notifies the secretariat,
+ * acknowledges the sender, and keeps a backup log outside the web root.
  * Responds with JSON for fetch() requests, otherwise redirects back to the form.
  */
 declare(strict_types=1);
@@ -46,17 +48,6 @@ function respond(bool $ok, string $message, string $form = '', string $redirect 
     exit;
 }
 
-function clean(string $v, int $max): string
-{
-    $v = trim(str_replace("\0", '', $v));
-    return mb_substr($v, 0, $max);
-}
-
-function one_line(string $v): string
-{
-    return trim(preg_replace('/[\r\n\t]+/', ' ', $v));
-}
-
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST', true, 405);
     exit('Method not allowed');
@@ -64,124 +55,85 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 $formName = (string)($_POST['form'] ?? '');
 $form     = FORMS[$formName] ?? null;
-if (!$form) {
-    respond(false, 'Unknown form.');
-}
-// Newsletter lives in the footer of every page: return visitors to the page they were on.
+if (!$form) respond(false, 'Unknown form.');
+
+// The newsletter form is in every footer: send visitors back to the page they were on.
 if ($formName === 'newsletter') {
     $ref = parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''));
-    if (($ref['host'] ?? '') === parse_url(BASE_URL, PHP_URL_HOST) && !empty($ref['path'])) {
-        $form['redirect'] = $ref['path'];
-    }
+    if (($ref['host'] ?? '') === parse_url(BASE_URL, PHP_URL_HOST) && !empty($ref['path'])) $form['redirect'] = $ref['path'];
 }
 $fail = fn(string $msg) => respond(false, $msg, $formName, $form['redirect']);
 
 // Bots fill the hidden field; pretend success so they move on.
-if (!empty($_POST['website'])) {
-    respond(true, 'Thank you — your message has been received.', $formName, $form['redirect']);
-}
+if (!empty($_POST['website'])) respond(true, 'Thank you — your message has been received.', $formName, $form['redirect']);
+if (!form_token_valid($formName)) $fail('Your session expired. Please refresh the page and try again.');
+if (rateLimited('form_' . $formName, 6, 10)) $fail('Too many submissions. Please wait a few minutes and try again.');
 
-// Signed token: must be ours, older than 3 seconds and younger than 2 days.
-[$ts, $sig] = array_pad(explode('.', (string)($_POST['token'] ?? ''), 2), 2, '');
-$age = time() - (int)$ts;
-if (!ctype_digit($ts) || !hash_equals(hash_hmac('sha256', $formName . '|' . $ts, form_secret()), $sig) || $age < 3 || $age > 172800) {
-    $fail('Your session expired. Please refresh the page and try again.');
-}
-
-// Rate limit: 6 submissions per IP per 10 minutes.
-// Behind Cloudflare, REMOTE_ADDR is the proxy; use the visitor's address it forwards.
-$ip = (string)filter_var($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '', FILTER_VALIDATE_IP) ?: ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-if (ensure_data_dir()) {
-    $rlFile = DATA_DIR . '/ratelimit.json';
-    $fh = fopen($rlFile, 'c+');
-    if ($fh && flock($fh, LOCK_EX)) {
-        $data = json_decode(stream_get_contents($fh) ?: '{}', true) ?: [];
-        $now  = time();
-        foreach ($data as $k => $times) {
-            $data[$k] = array_values(array_filter($times, fn($t) => $t > $now - 600));
-            if (!$data[$k]) unset($data[$k]);
-        }
-        $key = hash('sha256', $ip);
-        if (count($data[$key] ?? []) >= 6) {
-            flock($fh, LOCK_UN);
-            fclose($fh);
-            $fail('Too many submissions. Please wait a few minutes and try again.');
-        }
-        $data[$key][] = $now;
-        ftruncate($fh, 0);
-        rewind($fh);
-        fwrite($fh, json_encode($data));
-        flock($fh, LOCK_UN);
-        fclose($fh);
-    }
-}
-
-// Validate fields.
 $values = [];
 foreach ($form['fields'] as $field => $required) {
-    $max   = $field === 'message' ? 5000 : 200;
-    $value = clean((string)($_POST[$field] ?? ''), $max);
-    if ($field !== 'message') {
-        $value = one_line($value);
-    }
-    if ($required && $value === '') {
-        $fail('Please complete all required fields.');
-    }
-    $values[$field] = $value;
+    $v = mb_substr(trim(str_replace("\0", '', (string)($_POST[$field] ?? ''))), 0, $field === 'message' ? 5000 : 200);
+    if ($field !== 'message') $v = trim(preg_replace('/[\r\n\t]+/', ' ', $v));
+    if ($required && $v === '') $fail('Please complete all required fields.');
+    $values[$field] = $v;
 }
-if (!filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
-    $fail('Please enter a valid email address.');
-}
+if (!filter_var($values['email'], FILTER_VALIDATE_EMAIL)) $fail('Please enter a valid email address.');
+$ip = clientIp();
 
-// Always keep a copy outside the web root, so nothing is lost if mail fails.
-$record = ['time' => date('c'), 'form' => $formName, 'ip' => $ip, 'host' => BASE_URL] + $values;
+// Backup copy outside the web root.
 if (ensure_data_dir()) {
-    @file_put_contents(DATA_DIR . '/submissions.jsonl', json_encode($record, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
-    if ($formName === 'newsletter') {
-        @file_put_contents(DATA_DIR . '/newsletter.csv', date('c') . ',' . $values['email'] . "\n", FILE_APPEND | LOCK_EX);
+    @file_put_contents(DATA_DIR . '/submissions.jsonl', json_encode(['time' => date('c'), 'form' => $formName, 'ip' => $ip] + $values, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
+}
+
+// ---------------------------------------------------------------- Newsletter
+if ($formName === 'newsletter') {
+    $r = dbReady() ? newsletterSubscribe($values['email'], '', 'footer') : 'error';
+    if ($r === 'active') respond(true, 'You’re already subscribed — thank you!', $formName, $form['redirect']);
+    if ($r === 'pending') respond(true, 'Almost done — check your inbox and click the link to confirm your subscription.', $formName, $form['redirect']);
+    $fail('Sorry, we couldn’t subscribe you right now. Please try again later.');
+}
+
+// ---------------------------------------------------------------- Save
+$msgId = 0;
+if (dbReady()) {
+    $msgId = (int)dbRun("INSERT INTO am_messages (form, name, email, phone, organisation, subject, topic, interest, budget, amount, purpose, message, ip_address) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+        $formName, $values['name'] ?? null, $values['email'], ($values['phone'] ?? '') ?: null, $values['organisation'] ?? null, $values['subject'] ?? null,
+        ($values['topic'] ?? '') ?: null, $values['interest'] ?? null, ($values['budget'] ?? '') ?: null, $values['amount'] ?? null, ($values['purpose'] ?? '') ?: null,
+        ($values['message'] ?? '') ?: null, $ip ?: null,
+    ]);
+    if ($formName === 'donation') {
+        $amount = (float)preg_replace('/[^\d.]/', '', $values['amount']);
+        if ($amount > 0) {
+            createPayment(['type' => 'donation', 'name' => $values['name'], 'email' => $values['email'], 'phone' => $values['phone'] ?: null, 'amount' => $amount,
+                'purpose' => $values['purpose'] ?: null, 'method' => 'bank_transfer', 'status' => 'pledged', 'message' => $values['message'] ?: null]);
+        }
     }
+    logActivity('public', null, $values['name'] ?? $values['email'], 'form.' . $formName, 'message', $msgId ?: null);
 }
 
-// E-mail the secretariat.
-$subjectLine = '[AMPON website] ' . $form['subject'];
-if (!empty($values['organisation'])) {
-    $subjectLine .= ' — ' . $values['organisation'];
-} elseif (!empty($values['name'])) {
-    $subjectLine .= ' — ' . $values['name'];
-}
-$body = $form['subject'] . " received from " . BASE_URL . "\n\n";
+// ---------------------------------------------------------------- Notify
+$rows = '';
 foreach ($values as $k => $v) {
-    if ($k === 'message') continue;
-    $body .= str_pad(ucfirst($k) . ':', 14) . ($v !== '' ? $v : '—') . "\n";
+    if ($k === 'message' || $v === '') continue;
+    $rows .= '<tr><td style="padding:3px 16px 3px 0;color:#627280">' . e(ucfirst($k)) . '</td><td><strong>' . e($v) . '</strong></td></tr>';
 }
-if (isset($values['message'])) {
-    $body .= "\nMessage:\n" . ($values['message'] !== '' ? $values['message'] : '—') . "\n";
-}
-$body .= "\n--\nSent " . date('j M Y, H:i T') . " · IP " . $ip . "\n";
+$body = '<table style="font-size:14px">' . $rows . '</table>' . (!empty($values['message']) ? '<p style="margin-top:16px">' . nl2br(e($values['message'])) . '</p>' : '');
+$sent = notifyAdmin($form['subject'] . (!empty($values['organisation']) ? ' — ' . $values['organisation'] : (!empty($values['name']) ? ' — ' . $values['name'] : '')),
+    $body, $msgId ? 'Open in the inbox' : '', $msgId ? url('/admin/inbox.php?id=' . $msgId) : '', $values['email']);
 
-$replyName = one_line(preg_replace('/[<>"]/', '', $values['name'] ?? ''));
-$headers = [
-    'From: AMPON Website <' . MAIL_FROM . '>',
-    'Reply-To: ' . ($replyName ? mb_encode_mimeheader($replyName, 'UTF-8') . ' ' : '') . '<' . $values['email'] . '>',
-    'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: 8bit',
-    'X-Mailer: AMPON-website',
+// Acknowledge the sender.
+$ack = [
+    'contact'  => ['We’ve received your message', '<p>Thank you for contacting the Association of Meteorological Professionals of Nigeria. Our secretariat will reply as soon as possible.</p>'],
+    'partner'  => ['Thank you for your interest in partnering with AMPON', '<p>We’ve received your partnership enquiry and the secretariat will be in touch to discuss options and next steps.</p>'],
+    'donation' => ['Thank you for your generosity', '<p>Thank you for letting us know about your gift. We will confirm by email as soon as it reaches our account.</p><p>Bank: <strong>' . e(org('bank')) . '</strong><br>Account name: <strong>' . e(org('bank_name')) . '</strong><br>Account number: <strong>' . e(org('bank_no')) . '</strong></p>'],
 ];
+sendHtmlMail($values['email'], $ack[$formName][0], emailLayout(e($ack[$formName][0]), $ack[$formName][1]), org('email'));
 
-$sent = IS_LOCAL
-    ? true
-    : @mail(MAIL_TO, mb_encode_mimeheader($subjectLine, 'UTF-8'), $body, implode("\r\n", $headers), '-f' . MAIL_FROM);
-
-if (!$sent) {
-    // The submission is saved; tell the visitor it was received but offer the direct address too.
-    respond(true, 'Thank you — your message has been received. If it is urgent, please also e-mail ' . ORG['emails'][0] . '.', $formName, $form['redirect']);
+if (!$sent && !$msgId) {
+    respond(true, 'Thank you — your message has been received. If it is urgent, please also e-mail ' . org('email') . '.', $formName, $form['redirect']);
 }
-
 $thanks = [
-    'contact'    => 'Thank you — your message has been sent. We will reply by email shortly.',
-    'partner'    => 'Thank you for your interest in partnering with AMPON. The secretariat will be in touch soon.',
-    'donation'   => 'Thank you for your generosity! We will confirm receipt of your gift by email.',
-    'newsletter' => 'You’re subscribed. Welcome to the AMPON briefing!',
+    'contact'  => 'Thank you — your message has been sent. We will reply by email shortly.',
+    'partner'  => 'Thank you for your interest in partnering with AMPON. The secretariat will be in touch soon.',
+    'donation' => 'Thank you for your generosity! We will confirm receipt of your gift by email.',
 ];
 respond(true, $thanks[$formName], $formName, $form['redirect']);

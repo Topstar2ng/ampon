@@ -78,10 +78,10 @@ echo page_hero([
       <p>AMPON draws its strength from its members. Our size and nationwide presence let us speak with authority, credibility and unity on the issues that affect meteorological professionals and the wider society. As our numbers grow, so does our impact.</p>
     </div>
     <div class="grid grid-4 reveal-stagger">
-      <div class="card card--flat text-center"><div class="fact__value fact__value--ink"><span data-count="<?= STATS['professional'] ?>"><?= STATS['professional'] ?></span></div><p class="mt-s">Professional members</p></div>
-      <div class="card card--flat text-center"><div class="fact__value fact__value--ink"><?= STATS['associate'] ?></div><p class="mt-s">Associate members</p></div>
-      <div class="card card--flat text-center"><div class="fact__value fact__value--ink"><?= STATS['corporate'] ?></div><p class="mt-s">Corporate members</p></div>
-      <div class="card card--flat text-center"><div class="fact__value fact__value--ink"><span data-count="<?= STATS['organisations'] ?>"><?= STATS['organisations'] ?></span></div><p class="mt-s">Employer organisations</p></div>
+      <div class="card card--flat text-center"><div class="fact__value fact__value--ink"><span data-count="<?= siteStat('professional') ?>"><?= siteStat('professional') ?></span></div><p class="mt-s">Professional members</p></div>
+      <div class="card card--flat text-center"><div class="fact__value fact__value--ink"><?= siteStat('associate') ?></div><p class="mt-s">Associate members</p></div>
+      <div class="card card--flat text-center"><div class="fact__value fact__value--ink"><?= siteStat('corporate') ?></div><p class="mt-s">Corporate members</p></div>
+      <div class="card card--flat text-center"><div class="fact__value fact__value--ink"><span data-count="<?= siteStat('organisations') ?>"><?= siteStat('organisations') ?></span></div><p class="mt-s">Employer organisations</p></div>
     </div>
   </div>
 </section>
@@ -115,9 +115,9 @@ echo page_hero([
       <p>Elected in 2023 to guide the Association and prepare for its first national election to establish substantive leadership. Governance is overseen by a Board of Trustees under the AMPON Constitution.</p>
     </div>
     <div class="people reveal-stagger">
-      <?php foreach (LEADERSHIP as $i => $p): ?>
+      <?php foreach (getLeaders() as $i => $p): ?>
         <div class="person<?= $i === 0 ? ' person--lead' : '' ?>">
-          <span class="person__avatar" aria-hidden="true"><?= e(initials($p['name'])) ?></span>
+          <?php if (!empty($p['photo'])): ?><img class="person__avatar" src="<?= e($p['photo']) ?>" alt="<?= e($p['name']) ?>" width="56" height="56" loading="lazy"><?php else: ?><span class="person__avatar" aria-hidden="true"><?= e(initials($p['name'])) ?></span><?php endif; ?>
           <div><h3><?= e($p['name']) ?></h3><p><?= e($p['role']) ?></p></div>
         </div>
       <?php endforeach; ?>
@@ -136,9 +136,9 @@ echo page_hero([
       <p>Through affiliations in aviation, climate science, environmental management, disaster risk reduction, education and research, AMPON creates pathways for knowledge exchange, professional training and policy engagement.</p>
     </div>
     <div class="partner-grid reveal-stagger">
-      <?php foreach (AFFILIATIONS as $a): ?>
+      <?php foreach (getAffiliations() as $a): ?>
         <a class="partner" href="<?= e($a['url']) ?>" target="_blank" rel="noopener">
-          <img src="/assets/img/partners/<?= e($a['logo']) ?>" alt="<?= e($a['name']) ?> logo" width="64" height="64" loading="lazy">
+          <img src="<?= e($a['logo']) ?>" alt="<?= e($a['name']) ?> logo" width="64" height="64" loading="lazy">
           <h3><?= e($a['name']) ?></h3>
           <p><?= e($a['text']) ?></p>
         </a>

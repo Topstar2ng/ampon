@@ -21,7 +21,7 @@ echo page_hero([
 <section class="section">
   <div class="container container--narrow prose">
     <h2>Who we are</h2>
-    <p>This website is operated by the <?= e(ORG['name']) ?> (“AMPON”, “we”), <?= e(ORG['address']['street']) ?>, <?= e(ORG['address']['locality']) ?>, Nigeria. You can contact us about privacy at <a href="mailto:<?= e(ORG['emails'][0]) ?>"><?= e(ORG['emails'][0]) ?></a>.</p>
+    <p>This website is operated by the <?= e(ORG['name']) ?> (“AMPON”, “we”), <?= e(ORG['address']['street']) ?>, <?= e(ORG['address']['locality']) ?>, Nigeria. You can contact us about privacy at <a href="mailto:<?= e(org('email')) ?>"><?= e(org('email')) ?></a>.</p>
 
     <h2>What we collect</h2>
     <p>We only collect information you choose to give us through the forms on this website:</p>

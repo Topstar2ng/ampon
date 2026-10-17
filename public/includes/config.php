@@ -9,26 +9,34 @@ date_default_timezone_set('Africa/Lagos');
 
 // ---------------------------------------------------------------- Environment
 const PRODUCTION_HOSTS = ['ampon.org', 'www.ampon.org'];
-const KNOWN_HOSTS      = ['ampon.org', 'www.ampon.org', 'ampon.techdavez.com', 'localhost:8080', '127.0.0.1:8080'];
+const KNOWN_HOSTS      = ['ampon.org', 'www.ampon.org', 'ampon.techdavez.com', 'localhost:8090', '127.0.0.1:8090'];
 
-$__host = strtolower((string)($_SERVER['HTTP_HOST'] ?? 'ampon.org'));
+// Server-only secrets (database, etc.) live in config.local.php, which is not in git.
+if (is_file(__DIR__ . '/config.local.php')) {
+    require_once __DIR__ . '/config.local.php';
+}
+
+$__host = strtolower((string)($_SERVER['HTTP_HOST'] ?? (defined('CLI_HOST') ? CLI_HOST : 'ampon.org')));
 if (!in_array($__host, KNOWN_HOSTS, true)) {
     $__host = 'ampon.org';
 }
 define('IS_PRODUCTION', in_array($__host, PRODUCTION_HOSTS, true));
 define('IS_LOCAL', str_starts_with($__host, 'localhost') || str_starts_with($__host, '127.'));
 define('BASE_URL', IS_PRODUCTION ? 'https://ampon.org' : ((IS_LOCAL ? 'http' : 'https') . '://' . $__host));
+define('SITE_URL', BASE_URL);
+define('SITE_NAME', 'AMPON');
 
 // Search engines must not index anything except production.
 define('ALLOW_INDEXING', IS_PRODUCTION);
 
-// Member portal (sign in, registration, certificates, blog) stays on the existing application.
-define('PORTAL_URL', 'https://ampon.org');
+// Member portal (sign in, registration, dues, certificates) is part of this site.
+define('PORTAL_URL', '');
 define('EVENTS_URL', 'https://events.ampon.org/');
 
 // Form submissions are e-mailed here and also logged outside the web root.
 define('MAIL_TO', 'mail2ampon@gmail.com');
 define('MAIL_FROM', 'no-reply@' . (IS_PRODUCTION ? 'ampon.org' : 'techdavez.com'));
+define('MAIL_FROM_NAME', 'AMPON');
 define('DATA_DIR', dirname(__DIR__, 2) . '/ampon-data');
 
 // Google AdSense (Auto ads), carried over from the previous ampon.org.
@@ -123,11 +131,12 @@ const NAV = [
     ['label' => 'Climate Action', 'href' => '/climate-action'],
     ['label' => 'Programmes',     'href' => '/programmes'],
     ['label' => 'Membership', 'href' => '/membership', 'children' => [
-        ['label' => 'Why join AMPON',      'href' => '/membership'],
-        ['label' => 'Apply for membership', 'href' => PORTAL_URL . '/register.php'],
-        ['label' => 'Member sign in',       'href' => PORTAL_URL . '/signin.php'],
-        ['label' => 'Apply for certificate', 'href' => PORTAL_URL . '/applycertificate.html'],
+        ['label' => 'Why join AMPON',          'href' => '/membership'],
+        ['label' => 'Apply for membership',    'href' => '/portal/register'],
+        ['label' => 'Member sign in',          'href' => '/portal/login'],
+        ['label' => 'Verify a certificate',    'href' => '/verify'],
     ]],
+    ['label' => 'News',    'href' => '/news'],
     ['label' => 'Events',  'href' => '/events'],
     ['label' => 'Contact', 'href' => '/contact'],
 ];

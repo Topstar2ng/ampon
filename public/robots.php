@@ -15,8 +15,12 @@ Allow: /
 
 User-agent: *
 Allow: /
+Allow: /portal/register
 Disallow: /submit
-Disallow: /includes/
+Disallow: /admin/
+Disallow: /portal/
+Disallow: /pay/
+Disallow: /newsletter/
 
 Sitemap: https://ampon.org/sitemap.xml
 

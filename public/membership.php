@@ -26,7 +26,7 @@ echo page_hero([
     'photo'   => 'river-sunset',
     'eyebrow' => 'Membership',
     'title'   => 'Your profession. <span class="accent">Your association.</span>',
-    'lead'    => 'Join ' . STATS['members'] . '+ meteorological professionals across Nigeria — and gain the networks, recognition and representation your expertise deserves.',
+    'lead'    => 'Join ' . siteStat('members') . '+ meteorological professionals across Nigeria — and gain the networks, recognition and representation your expertise deserves.',
     'actions' => '<a class="btn btn--amber btn--lg" href="' . e(PORTAL_URL) . '/register.php">Apply now' . icon('arrow-right', 'icon icon--sm') . '</a><a class="btn btn--outline-light btn--lg" href="' . e(PORTAL_URL) . '/signin.php">' . icon('login', 'icon icon--sm') . 'Member sign in</a>',
 ]);
 ?>

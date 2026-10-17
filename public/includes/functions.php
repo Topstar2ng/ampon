@@ -3,6 +3,14 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/photos.php';
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/core.php';
+require_once __DIR__ . '/analytics.php';
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/content.php';
+require_once __DIR__ . '/members.php';
+require_once __DIR__ . '/payments.php';
+require_once __DIR__ . '/newsletter.php';
 
 /** HTML-escape. */
 function e(?string $s): string
@@ -164,6 +172,15 @@ function form_guard(string $form): string
     return '<input type="hidden" name="form" value="' . e($form) . '">'
         . '<input type="hidden" name="token" value="' . e(form_token($form)) . '">'
         . '<div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>';
+}
+
+/** Checks the signed token and honeypot from form_guard(): rendered by us, 3 s – 2 days ago. */
+function form_token_valid(string $form): bool
+{
+    if (!empty($_POST['website'])) return false;
+    [$ts, $sig] = array_pad(explode('.', (string)($_POST['token'] ?? ''), 2), 2, '');
+    $age = time() - (int)$ts;
+    return ctype_digit($ts) && hash_equals(hash_hmac('sha256', $form . '|' . $ts, form_secret()), $sig) && $age >= 3 && $age <= 172800;
 }
 
 /** Status banner for a form after a non-JS submit (redirected back with ?status=). */

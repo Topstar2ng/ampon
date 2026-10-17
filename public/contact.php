@@ -25,9 +25,9 @@ echo page_hero([
       <p class="eyebrow">Get in touch</p>
       <h2>Reach the <span class="accent">secretariat</span></h2>
       <div class="info-list mt-m">
-        <div class="info-item"><span class="icon-badge"><?= icon('pin') ?></span><div><h3>Our address</h3><p><?= e(ORG['address']['street']) ?>, <?= e(ORG['address']['locality']) ?>, <?= e(ORG['address']['region']) ?>, Nigeria</p></div></div>
-        <div class="info-item"><span class="icon-badge icon-badge--sky"><?= icon('phone') ?></span><div><h3>Call us</h3><?php foreach (ORG['phones'] as $ph): ?><a href="<?= e(tel($ph)) ?>"><?= e($ph) ?></a><?php endforeach; ?></div></div>
-        <div class="info-item"><span class="icon-badge icon-badge--amber"><?= icon('mail') ?></span><div><h3>Email us</h3><?php foreach (ORG['emails'] as $em): ?><a href="mailto:<?= e($em) ?>"><?= e($em) ?></a><?php endforeach; ?></div></div>
+        <div class="info-item"><span class="icon-badge"><?= icon('pin') ?></span><div><h3>Our address</h3><p><?= e(org('address')) ?>, Nigeria</p></div></div>
+        <div class="info-item"><span class="icon-badge icon-badge--sky"><?= icon('phone') ?></span><div><h3>Call us</h3><?php foreach (orgPhones() as $ph): ?><a href="<?= e(tel($ph)) ?>"><?= e($ph) ?></a><?php endforeach; ?></div></div>
+        <div class="info-item"><span class="icon-badge icon-badge--amber"><?= icon('mail') ?></span><div><h3>Email us</h3><?php foreach (orgEmails() as $em): ?><a href="mailto:<?= e($em) ?>"><?= e($em) ?></a><?php endforeach; ?></div></div>
         <div class="info-item"><span class="icon-badge icon-badge--navy"><?= icon('login') ?></span><div><h3>Members</h3><a href="<?= e(PORTAL_URL) ?>/signin.php">Sign in to the member portal</a><a href="<?= e(PORTAL_URL) ?>/applycertificate.html">Apply for your certificate</a></div></div>
       </div>
     </div>
