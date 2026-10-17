@@ -1,7 +1,9 @@
 <?php
 /** Minimal page shell for the sign-in screens. Call amAuthTop($title, $intro) … amAuthBottom(). */
 function amAuthTop(string $title, string $intro = ''): void
-{ ?><!doctype html>
+{
+    startSecureSession();   // before any output, so CSRF tokens persist
+    ?><!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">

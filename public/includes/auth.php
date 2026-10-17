@@ -210,3 +210,77 @@ function loginMember(array $m): void
     dbRun("UPDATE am_members SET last_login = NOW() WHERE id = ?", [(int)$m['id']]);
     logActivity('member', (int)$m['id'], memberName($m), 'member.login', 'member', (int)$m['id']);
 }
+
+// ---------------------------------------------------------------- Member two-step verification (optional)
+const MEMBER_TRUST_COOKIE = 'am_member_trust';
+
+/**
+ * The only way a member becomes signed in after proving their identity (password, reset link, email link).
+ * When the member has two-step verification on, it asks for the code first.
+ */
+function beginMemberLogin(array $m, string $next = '/portal'): never
+{
+    if (!empty($m['totp_enabled']) && !isTrustedMemberDevice((int)$m['id'])) {
+        startSecureSession();
+        session_regenerate_id(true);
+        unset($_SESSION['member_id']);
+        $_SESSION['member_2fa_pending'] = ['id' => (int)$m['id'], 'at' => time(), 'next' => $next];
+        redirect('/portal/2fa');
+    }
+    loginMember($m);
+    redirect($next);
+}
+
+function rememberMemberDevice(int $memberId, int $days = 30): void
+{
+    $selector = bin2hex(random_bytes(12));
+    $validator = bin2hex(random_bytes(32));
+    $info = parseUserAgent($_SERVER['HTTP_USER_AGENT'] ?? '');
+    dbRun("INSERT INTO am_member_trusted_devices (member_id, selector, validator, label, ip_address, expires_at) VALUES (?,?,?,?,?, DATE_ADD(NOW(), INTERVAL ? DAY))",
+          [$memberId, $selector, hash('sha256', $validator), trim($info['browser'] . ' on ' . $info['os']), clientIp(), $days]);
+    setcookie(MEMBER_TRUST_COOKIE, "$selector:$validator", ['expires' => time() + $days * 86400, 'path' => '/portal', 'secure' => !IS_LOCAL, 'httponly' => true, 'samesite' => 'Strict']);
+}
+
+function isTrustedMemberDevice(int $memberId): bool
+{
+    if (!preg_match('/^([a-f0-9]{24}):([a-f0-9]{64})$/', $_COOKIE[MEMBER_TRUST_COOKIE] ?? '', $m)) return false;
+    $row = dbOne("SELECT id, validator FROM am_member_trusted_devices WHERE selector = ? AND member_id = ? AND expires_at > NOW()", [$m[1], $memberId]);
+    if (!$row || !hash_equals($row['validator'], hash('sha256', $m[2]))) return false;
+    dbRun("UPDATE am_member_trusted_devices SET last_used = NOW() WHERE id = ?", [(int)$row['id']]);
+    return true;
+}
+
+function forgetMemberDevices(int $memberId): void
+{
+    dbRun("DELETE FROM am_member_trusted_devices WHERE member_id = ?", [$memberId]);
+    setcookie(MEMBER_TRUST_COOKIE, '', ['expires' => time() - 3600, 'path' => '/portal', 'secure' => !IS_LOCAL, 'httponly' => true, 'samesite' => 'Strict']);
+}
+
+function newMemberRecoveryCodes(int $memberId): array
+{
+    $plain = [];
+    for ($i = 0; $i < 8; $i++) $plain[] = strtoupper(substr(bin2hex(random_bytes(5)), 0, 5) . '-' . substr(bin2hex(random_bytes(5)), 0, 5));
+    dbRun("UPDATE am_members SET recovery_codes = ? WHERE id = ?", [json_encode(array_map(fn($c) => password_hash($c, PASSWORD_DEFAULT), $plain)), $memberId]);
+    return $plain;
+}
+
+function useMemberRecoveryCode(int $memberId, string $code): bool
+{
+    $code = strtoupper(trim($code));
+    $hashes = json_decode((string)dbValue("SELECT recovery_codes FROM am_members WHERE id = ?", [$memberId]), true) ?: [];
+    foreach ($hashes as $i => $hash) {
+        if (password_verify($code, $hash)) {
+            unset($hashes[$i]);
+            dbRun("UPDATE am_members SET recovery_codes = ? WHERE id = ?", [json_encode(array_values($hashes)), $memberId]);
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Turns member 2FA off (member choice, or an admin helping someone who lost their phone). */
+function disableMemberTwoFactor(int $memberId): void
+{
+    dbRun("UPDATE am_members SET totp_secret = NULL, totp_enabled = 0, recovery_codes = NULL WHERE id = ?", [$memberId]);
+    dbRun("DELETE FROM am_member_trusted_devices WHERE member_id = ?", [$memberId]);
+}

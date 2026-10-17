@@ -14,9 +14,8 @@ if ($m) {
             '<p><strong>' . e(memberName($m)) . '</strong> has applied for <strong>' . e(categoryLabel($m['category'])) . ' membership</strong>.</p><p>' . e(trim(($m['employer'] ?: $m['institution'] ?: $m['org_name'] ?: '') . ' · ' . ($m['state'] ?? ''), ' ·')) . '</p>',
             'Review the application', url('/admin/member.php?id=' . (int)$m['id']));
     }
-    loginMember($m);
     flash('success', 'Thank you — your email is confirmed. Your application is now with the Membership Committee.');
-    redirect('/portal');
+    beginMemberLogin(dbOne("SELECT * FROM am_members WHERE id = ?", [(int)$m['id']]));
 }
 portalTop('Link expired');
 ?>

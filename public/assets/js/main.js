@@ -119,5 +119,11 @@
     });
   });
 
+  /* Confirmation prompts on destructive buttons. */
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-confirm]');
+    if (el && !window.confirm(el.dataset.confirm)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
   doc.classList.add('js-ready');
 })();

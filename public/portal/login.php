@@ -20,8 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($m && password_verify($pass, $m['password'])) {
             clearFailedLogins('member', $email);
             if (password_needs_rehash($m['password'], PASSWORD_DEFAULT)) dbRun("UPDATE am_members SET password = ? WHERE id = ?", [password_hash($pass, PASSWORD_DEFAULT), (int)$m['id']]);
-            loginMember($m);
-            redirect($next);
+            beginMemberLogin($m, $next);
         } else {
             recordFailedLogin('member', $email);
             $error = 'Incorrect email or password.';

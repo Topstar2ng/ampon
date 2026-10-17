@@ -17,9 +17,8 @@ if ($m && $_SERVER['REQUEST_METHOD'] === 'POST') {
         dbRun("UPDATE am_members SET password = ?, reset_token = NULL, reset_expires = NULL, email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = ?", [password_hash($p1, PASSWORD_DEFAULT), (int)$m['id']]);
         logActivity('member', (int)$m['id'], memberName($m), $m['password'] ? 'member.password_reset' : 'member.activated', 'member', (int)$m['id']);
         clearFailedLogins('member', $m['email']);
-        loginMember($m);
         flash('success', $m['password'] ? 'Your password has been changed.' : 'Welcome! Your account is active.');
-        redirect('/portal');
+        beginMemberLogin($m);   // still asks for the 2FA code when it is on
     }
 }
 portalTop($activate ? 'Activate your account' : 'Choose a new password');
