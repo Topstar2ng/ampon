@@ -40,7 +40,7 @@ ErrorDocument 404 /404.php
   RewriteRule ^newsletter/(confirm|unsubscribe)/([a-f0-9]{32})/?$ newsletter.php?action=$1&token=$2 [L,QSA]
   RewriteRule ^portal/?$ portal/index.php [L,QSA]
   RewriteCond %{DOCUMENT_ROOT}/portal/$1.php -f
-  RewriteRule ^portal/([a-z-]+)/?$ portal/$1.php [L,QSA]
+  RewriteRule ^portal/([a-z0-9-]+)/?$ portal/$1.php [L,QSA]
 
   # Generated files
   RewriteRule ^sitemap\.xml$ sitemap.php [L]

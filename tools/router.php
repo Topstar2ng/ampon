@@ -19,7 +19,7 @@ $routes = [
     '#^/pay/([a-z]+)/?$#'                       => ['/pay.php', 'action'],
     '#^/newsletter/(confirm|unsubscribe)/([a-f0-9]{32})/?$#' => ['/newsletter.php', 'action', 'token'],
     '#^/portal/?$#'                             => ['/portal/index.php'],
-    '#^/portal/([a-z-]+)/?$#'                   => ['/portal/$1.php'],
+    '#^/portal/([a-z0-9-]+)/?$#'                   => ['/portal/$1.php'],
     '#^/admin/?$#'                              => ['/admin/index.php'],
 ];
 foreach ($routes as $re => $target) {
