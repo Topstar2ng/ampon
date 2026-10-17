@@ -128,7 +128,7 @@ Built on the same architecture and conventions as the techdavez.com admin.
 | **Admin users** | Invite by email, six roles (Super admin, Admin, Membership officer, Finance, Editor, Viewer), deactivate, reset 2FA |
 | **Activity log, System** | Who did what and when; health checks, email log and one-click database updates |
 
-**Security:** CSRF tokens on every form; lockout after 5 failed logins per IP or 10 per account in 15 minutes; optional or enforced **two-step verification** (authenticator app, recovery codes, "trust this browser for 30 days"); 2-hour idle timeout; secure, HttpOnly cookies; role-based access to each section; uploads checked by real file content; rich text cleaned through an allow-list; member documents stored **outside the web root**.
+**Security:** CSRF tokens on every form; lockout after 5 failed logins per IP or 10 per account in 15 minutes; **two-step verification required for every admin** (authenticator app, 8 one-time recovery codes, "trust this browser for 30 days"; a super admin can relax this in Settings or reset an admin who lost their phone); 2-hour idle timeout; secure, HttpOnly cookies; role-based access to each section; uploads checked by real file content; rich text cleaned through an allow-list; member documents stored **outside the web root**.
 
 ## 9. Member portal (`/portal`)
 
@@ -138,7 +138,8 @@ Built on the same architecture and conventions as the techdavez.com admin.
 4. **Dues:** members pay the year's dues **online via Paystack**, or report a **bank transfer** for the secretariat to confirm.
 5. **Certificate:** once approved and paid up, members download a branded **PDF certificate** with their photo, number, validity date and a verification code, signed by the National President and Secretary General.
 6. **Verification:** anyone can confirm a certificate at `/verify`.
-7. Members can update their details, change their password and reset a forgotten one. Members imported from the old portal activate their account with "Forgot your password?".
+7. **Optional two-step verification** (Portal → Security & 2FA): members scan a QR code with Google Authenticator, Microsoft Authenticator or Authy, get 8 recovery codes, and can trust a browser for 30 days. Members are emailed when it is turned on or off. Every way into an account (password, reset link, email confirmation) asks for the code when it is on. If a member loses their phone, an admin can reset it from the member's record.
+8. Members can update their details, change their password and reset a forgotten one. Members imported from the old portal activate their account with "Forgot your password?".
 
 ## 10. Payments (Paystack)
 
