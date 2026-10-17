@@ -89,7 +89,8 @@ if (!ctype_digit($ts) || !hash_equals(hash_hmac('sha256', $formName . '|' . $ts,
 }
 
 // Rate limit: 6 submissions per IP per 10 minutes.
-$ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+// Behind Cloudflare, REMOTE_ADDR is the proxy; use the visitor's address it forwards.
+$ip = (string)filter_var($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '', FILTER_VALIDATE_IP) ?: ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
 if (ensure_data_dir()) {
     $rlFile = DATA_DIR . '/ratelimit.json';
     $fh = fopen($rlFile, 'c+');
