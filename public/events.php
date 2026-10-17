@@ -3,8 +3,8 @@ declare(strict_types=1);
 require __DIR__ . '/includes/functions.php';
 
 $page = [
-    'title'       => 'Events — Summits, Convention, Workshops & Outreach',
-    'description' => 'AMPON events: the national convention and exhibition, mid-year meteorological summit and awards, workshops, school outreach and community programmes. Attend, speak or sponsor.',
+    'title'       => 'Events — Summits, Convention & Outreach',
+    'description' => 'AMPON’s national convention, summits, awards, workshops and outreach days. Attend, speak or sponsor events for Nigeria’s meteorologists.',
     'path'        => '/events',
     'crumbs'      => ['Events' => '/events'],
 ];

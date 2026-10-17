@@ -3,8 +3,8 @@ declare(strict_types=1);
 require __DIR__ . '/includes/functions.php';
 
 $page = [
-    'title'       => 'Donate — Support Weather & Climate Resilience in Nigeria',
-    'description' => 'Donate to AMPON to fund climate outreach, early-warning awareness, school mentoring, training and Green Earth action across Nigeria. Bank transfer details and pledge form.',
+    'title'       => 'Donate to Climate & Weather Resilience',
+    'description' => 'Support climate outreach, early-warning awareness, school mentoring and Green Earth action across Nigeria. Bank details and donation form.',
     'path'        => '/donate',
     'image'       => '/assets/img/photos/community-planting-1600.webp',
     'crumbs'      => ['Donate' => '/donate'],

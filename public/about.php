@@ -3,8 +3,8 @@ declare(strict_types=1);
 require __DIR__ . '/includes/functions.php';
 
 $page = [
-    'title'       => 'About AMPON — Our Mission, History & Leadership',
-    'description' => 'Founded in 2018 and registered with the CAC in 2019, AMPON is the professional association for meteorologists in Nigeria. Learn about our mission, objectives, history and leadership.',
+    'title'       => 'About Us — Mission, History & Leadership',
+    'description' => 'Founded in 2018, AMPON is Nigeria’s professional association for meteorologists. Discover our mission, objectives, history and leadership.',
     'path'        => '/about',
     'crumbs'      => ['About' => '/about'],
     'schema'      => [['@type' => 'AboutPage', 'url' => abs_url('/about'), 'name' => 'About AMPON', 'about' => ['@id' => 'https://ampon.org/#organization']]],

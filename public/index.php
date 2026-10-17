@@ -3,8 +3,8 @@ declare(strict_types=1);
 require __DIR__ . '/includes/functions.php';
 
 $page = [
-    'title'       => 'AMPON — Association of Meteorological Professionals of Nigeria | Weather & Climate Expertise',
-    'description' => 'AMPON unites ' . STATS['members'] . '+ meteorologists across Nigeria to advance weather and climate science, early warnings, climate action and a greener Nigeria. Partner, donate or join us.',
+    'title'       => 'Association of Meteorological Professionals of Nigeria | AMPON',
+    'description' => 'AMPON unites ' . STATS['members'] . '+ meteorologists across Nigeria to advance weather and climate science, early warnings and climate action. Partner, donate or join us.',
     'path'        => '/',
 ];
 require __DIR__ . '/includes/header.php';

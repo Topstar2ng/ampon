@@ -11,8 +11,8 @@ $faqs = [
 ];
 
 $page = [
-    'title'       => 'Membership — Join the Association of Meteorological Professionals',
-    'description' => 'Join AMPON as a Professional (MMPN), Associate, Student or Corporate (CMPN) member. Networking, certification, professional development and a national voice for meteorologists in Nigeria.',
+    'title'       => 'Membership — Join Nigeria’s Meteorologists',
+    'description' => 'Join AMPON as a Professional (MMPN), Associate, Student or Corporate (CMPN) member and grow your career in meteorology across Nigeria.',
     'path'        => '/membership',
     'crumbs'      => ['Membership' => '/membership'],
     'schema'      => [[

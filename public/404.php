@@ -8,6 +8,7 @@ $page = [
     'description' => 'The page you are looking for could not be found.',
     'path'        => '/404',
     'noindex'     => true,
+    'ads'         => false, // AdSense: no ads on pages without publisher content
 ];
 require __DIR__ . '/includes/header.php';
 ?>

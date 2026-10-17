@@ -31,8 +31,16 @@ define('MAIL_TO', 'mail2ampon@gmail.com');
 define('MAIL_FROM', 'no-reply@' . (IS_PRODUCTION ? 'ampon.org' : 'techdavez.com'));
 define('DATA_DIR', dirname(__DIR__, 2) . '/ampon-data');
 
+// Google AdSense (Auto ads), carried over from the previous ampon.org.
+// Loads on production only: staging is not an approved AdSense site.
+define('ADSENSE_CLIENT', 'ca-pub-4636956940282386');
+define('ADS_ENABLED', IS_PRODUCTION);
+
+// Optional: paste the content value of Google Search Console's HTML-tag verification here.
+define('GOOGLE_SITE_VERIFICATION', '');
+
 // Bump when CSS/JS change so browsers fetch the new files.
-define('ASSET_VERSION', '1.0.0');
+define('ASSET_VERSION', '1.0.1');
 
 // ---------------------------------------------------------------- Organisation
 const ORG = [

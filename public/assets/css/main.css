@@ -684,6 +684,9 @@ form.is-busy button[type="submit"] { opacity: .6; pointer-events: none; }
 .social .icon { width: 18px; height: 18px; }
 .footer-legal { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; padding: 24px 0 32px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: .85rem; }
 .footer-legal ul { display: flex; gap: 20px; }
+.footer-credit a { color: var(--amber-400); font-weight: 500; }
+.footer-credit a:hover { color: #fff; }
+@media (min-width: 900px) { .footer-legal > :first-child { flex: 1; } }
 
 /* -------------------------------------------------------- Reveal motion */
 .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
@@ -713,7 +716,7 @@ form.is-busy button[type="submit"] { opacity: .6; pointer-events: none; }
 .hero--short { min-height: 80svh; }
 .card--roomy { padding: clamp(28px, 4vw, 44px); }
 .field textarea.textarea--short { min-height: 100px; }
-.h-small { font-size: 1rem; }
+.h-small { font-size: 1rem; margin-bottom: 8px; }
 .mt-0 { margin-top: 0 !important; }
 .mt-s { margin-top: 16px; }
 .mt-m { margin-top: 32px; }

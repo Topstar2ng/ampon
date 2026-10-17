@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/includes/functions.php';
 
 $page = [
-    'title'       => 'Privacy Policy',
+    'title'       => 'Privacy & Cookie Policy',
     'description' => 'How the Association of Meteorological Professionals of Nigeria (AMPON) collects, uses and protects personal information submitted through this website.',
     'path'        => '/privacy',
     'crumbs'      => ['Privacy policy' => '/privacy'],
@@ -40,8 +40,18 @@ echo page_hero([
     </ul>
     <p>We do not sell or rent your information, and we only share it with people who need it to respond to you.</p>
 
-    <h2>Cookies and third parties</h2>
-    <p>This website does not use advertising or tracking cookies. Fonts are loaded from Google Fonts and the contact page includes an embedded Google Map; these services may receive your IP address when the page loads.</p>
+    <h2>Advertising and cookies</h2>
+    <p>Advertising helps fund our work. We use <strong>Google AdSense</strong> to show ads on this website.</p>
+    <ul>
+      <li>Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or other websites.</li>
+      <li>Google’s use of advertising cookies enables it and its partners to serve ads to you based on your visits to this and/or other sites on the Internet.</li>
+      <li>You may opt out of personalised advertising by visiting <a href="https://adssettings.google.com" rel="noopener" target="_blank">Google Ads Settings</a>. You can also opt out of some third-party vendors’ use of cookies for personalised advertising at <a href="https://www.aboutads.info/choices/" rel="noopener" target="_blank">www.aboutads.info</a>.</li>
+      <li>Learn more in <a href="https://policies.google.com/technologies/partner-sites" rel="noopener" target="_blank">how Google uses information from sites that use its services</a>.</li>
+    </ul>
+    <p>Where required by law, we ask for your consent before personalised ads are shown. You can block or delete cookies in your browser settings at any time; the website will still work.</p>
+
+    <h2>Other third-party services</h2>
+    <p>Fonts are loaded from Google Fonts and the contact page includes an embedded Google Map; these services may receive your IP address when the page loads. We do not use any other tracking cookies.</p>
 
     <h2>Retention and your rights</h2>
     <p>We keep your information only as long as needed for the purpose it was collected. You may ask to see, correct or delete the personal information we hold about you by emailing us.</p>

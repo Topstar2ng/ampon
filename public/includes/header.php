@@ -15,7 +15,7 @@ $page = ($page ?? []) + [
     'crumbs'      => [],
     'body_class'  => '',
 ];
-$fullTitle = $page['path'] === '/' ? $page['title'] : $page['title'] . ' | AMPON Nigeria';
+$fullTitle = $page['path'] === '/' ? $page['title'] : $page['title'] . ' | AMPON';
 $canonical = abs_url($page['path']);
 $ogImage   = abs_url($page['image']);
 
@@ -88,8 +88,13 @@ foreach ($page['schema'] as $node) {
 <title><?= e($fullTitle) ?></title>
 <meta name="description" content="<?= e($page['description']) ?>">
 <meta name="robots" content="<?= ALLOW_INDEXING && empty($page['noindex']) ? 'index, follow, max-image-preview:large' : 'noindex, nofollow' ?>">
-<link rel="canonical" href="<?= e($canonical) ?>">
+<?php if (empty($page['noindex'])): ?><link rel="canonical" href="<?= e($canonical) ?>">
+<?php endif; ?>
 <meta name="theme-color" content="#0B2A3F">
+<?php if (GOOGLE_SITE_VERIFICATION): ?><meta name="google-site-verification" content="<?= e(GOOGLE_SITE_VERIFICATION) ?>">
+<?php endif; ?>
+<?php if (ADS_ENABLED): ?><meta name="google-adsense-account" content="<?= e(ADSENSE_CLIENT) ?>">
+<?php endif; ?>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AMPON — <?= e(ORG['name']) ?>">
@@ -113,6 +118,9 @@ foreach ($page['schema'] as $node) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="<?= asset('css/main.css') ?>">
 <script src="<?= asset('js/main.js') ?>" defer></script>
+<?php if (ADS_ENABLED && ($page['ads'] ?? true)): ?>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<?= e(ADSENSE_CLIENT) ?>" crossorigin="anonymous"></script>
+<?php endif; ?>
 <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
 </head>
 <body class="<?= e($page['body_class']) ?>">

@@ -4,7 +4,7 @@ require __DIR__ . '/includes/functions.php';
 
 $page = [
     'title'       => 'Contact AMPON — Secretariat in Kano, Nigeria',
-    'description' => 'Contact the Association of Meteorological Professionals of Nigeria at the NiMet Complex, Mallam Aminu Kano International Airport, Kano. Phone, email and enquiry form.',
+    'description' => 'Contact the AMPON secretariat at NiMet Complex, Mallam Aminu Kano International Airport, Kano. Call, email or send us a message.',
     'path'        => '/contact',
     'crumbs'      => ['Contact' => '/contact'],
     'schema'      => [['@type' => 'ContactPage', 'url' => abs_url('/contact'), 'name' => 'Contact AMPON', 'about' => ['@id' => 'https://ampon.org/#organization']]],

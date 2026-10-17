@@ -3,8 +3,8 @@ declare(strict_types=1);
 require __DIR__ . '/includes/functions.php';
 
 $page = [
-    'title'       => 'Programmes — ProCYM, ProWAM, Certification & Awards',
-    'description' => 'AMPON programmes: Project Catch Young Meteorologists (ProCYM) school mentoring, Project Weather and Me (ProWAM) public awareness, professional certification, training, awards and AMPON Charity.',
+    'title'       => 'Programmes — ProCYM, ProWAM & Certification',
+    'description' => 'ProCYM school mentoring, ProWAM public awareness, professional certification, training and awards: AMPON programmes that put meteorology to work.',
     'path'        => '/programmes',
     'image'       => '/assets/img/photos/students-weather-station-1600.webp',
     'crumbs'      => ['Programmes' => '/programmes'],

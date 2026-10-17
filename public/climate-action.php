@@ -3,8 +3,8 @@ declare(strict_types=1);
 require __DIR__ . '/includes/functions.php';
 
 $page = [
-    'title'       => 'Climate Action & Green Earth — Climate Resilience in Nigeria',
-    'description' => 'How Nigeria’s meteorologists are fighting climate change: early warnings, climate literacy, Green Earth restoration and evidence for net-zero policy. Support climate resilience with AMPON.',
+    'title'       => 'Climate Action & Green Earth in Nigeria',
+    'description' => 'How Nigeria’s meteorologists fight climate change: early warnings, climate literacy, Green Earth restoration and science for net-zero policy.',
     'path'        => '/climate-action',
     'image'       => '/assets/img/photos/tree-planting-1600.webp',
     'crumbs'      => ['Climate Action' => '/climate-action'],

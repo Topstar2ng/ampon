@@ -3,8 +3,8 @@ declare(strict_types=1);
 require __DIR__ . '/includes/functions.php';
 
 $page = [
-    'title'       => 'AMPON Constitution — Objectives, Membership & Governance',
-    'description' => 'The Constitution of the Association of Meteorological Professionals of Nigeria (AMPON): name, objectives, membership categories, rights, governance structure and Board of Trustees.',
+    'title'       => 'AMPON Constitution — Objectives & Governance',
+    'description' => 'Read the AMPON Constitution: name, objectives, membership categories and rights, governance structure and the Board of Trustees.',
     'path'        => '/constitution',
     'crumbs'      => ['About' => '/about', 'Constitution' => '/constitution'],
 ];

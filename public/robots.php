@@ -8,4 +8,16 @@ if (!ALLOW_INDEXING) {
     echo "User-agent: *\nDisallow: /\n";
     exit;
 }
-echo "User-agent: *\nAllow: /\nDisallow: /submit\nDisallow: /includes/\n\nSitemap: " . BASE_URL . "/sitemap.xml\n";
+echo <<<TXT
+# AdSense crawler: full access so ads match page content
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: *
+Allow: /
+Disallow: /submit
+Disallow: /includes/
+
+Sitemap: https://ampon.org/sitemap.xml
+
+TXT;

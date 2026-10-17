@@ -10,8 +10,8 @@ $faqs = [
 ];
 
 $page = [
-    'title'       => 'Partner & Invest — Sponsor Climate Resilience in Nigeria',
-    'description' => 'Partner with AMPON to fund early warnings, climate education, Green Earth restoration and professional excellence in Nigerian meteorology. Sponsorship, CSR, research and in-kind partnerships.',
+    'title'       => 'Partner & Invest in Climate Resilience',
+    'description' => 'Partner with AMPON to fund early warnings, climate education and Green Earth projects in Nigeria. Sponsorship, CSR, research and in-kind options.',
     'path'        => '/partner',
     'image'       => '/assets/img/photos/green-savanna-1600.webp',
     'crumbs'      => ['Partner & Invest' => '/partner'],
