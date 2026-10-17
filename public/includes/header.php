@@ -47,7 +47,7 @@ $graph = [
         ],
         'areaServed'    => ['@type' => 'Country', 'name' => 'Nigeria'],
         'knowsAbout'    => ['Meteorology', 'Climate change', 'Weather forecasting', 'Early warning systems', 'Climate resilience', 'Aviation meteorology'],
-        'sameAs'        => [org('x'), org('facebook')],
+        'sameAs'        => array_values(array_filter([org('x'), org('facebook')])),
         'contactPoint'  => [[
             '@type' => 'ContactPoint', 'contactType' => 'customer support',
             'telephone' => org('phone'), 'email' => org('email'), 'areaServed' => 'NG', 'availableLanguage' => ['English'],
@@ -111,7 +111,7 @@ foreach ($page['schema'] as $node) {
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@AmponNig">
+<?php if (org('x')): ?><meta name="twitter:site" content="@<?= e(basename(org('x'))) ?>"><?php endif; ?>
 
 <link rel="icon" href="/assets/img/brand/ampon-mark.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.png" sizes="32x32" type="image/png">
@@ -130,6 +130,7 @@ foreach ($page['schema'] as $node) {
 <?= $page['head'] ?? '' ?>
 </head>
 <body class="<?= e($page['body_class']) ?>">
+<!--email_off--><?php /* Cloudflare: keep email links as plain mailto: links */ ?>
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-header" data-header>

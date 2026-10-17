@@ -39,7 +39,7 @@ require __DIR__ . '/includes/header.php';
       <div class="prose mt-m"><?= cleanHtml((string)$post['body']) ?></div>
       <div class="share mt-l">
         <span class="muted small">Share:</span>
-        <a href="https://x.com/intent/post?<?= e(http_build_query(['text' => $post['title'], 'url' => $url, 'via' => 'AmponNig'])) ?>" target="_blank" rel="noopener" aria-label="Share on X"><?= icon('x') ?></a>
+        <a href="https://x.com/intent/post?<?= e(http_build_query(['text' => $post['title'], 'url' => $url])) ?>" target="_blank" rel="noopener" aria-label="Share on X"><?= icon('x') ?></a>
         <a href="https://www.facebook.com/sharer/sharer.php?u=<?= e(urlencode($url)) ?>" target="_blank" rel="noopener" aria-label="Share on Facebook"><?= icon('facebook') ?></a>
         <a href="https://wa.me/?text=<?= e(urlencode($post['title'] . ' ' . $url)) ?>" target="_blank" rel="noopener" aria-label="Share on WhatsApp"><?= icon('send') ?></a>
       </div>

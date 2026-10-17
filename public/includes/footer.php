@@ -24,7 +24,7 @@
         </a>
         <p>Founded in <?= ORG['founded'] ?> and registered with the Corporate Affairs Commission in <?= ORG['registered'] ?>, AMPON is the professional home of Nigeria’s meteorologists — advancing weather and climate science for a safer, greener nation.</p>
         <div class="social">
-          <a href="<?= e(org('x')) ?>" aria-label="AMPON on X" rel="noopener" target="_blank"><?= icon('x') ?></a>
+          <?php if (org('x')): ?><a href="<?= e(org('x')) ?>" aria-label="AMPON on X" rel="noopener" target="_blank"><?= icon('x') ?></a><?php endif; ?>
           <a href="<?= e(org('facebook')) ?>" aria-label="AMPON on Facebook" rel="noopener" target="_blank"><?= icon('facebook') ?></a>
         </div>
       </div>
@@ -85,5 +85,6 @@
     </div>
   </div>
 </footer>
+<!--/email_off-->
 </body>
 </html>

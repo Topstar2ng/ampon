@@ -9,7 +9,7 @@ const SETTINGS_GROUPS = [
         'org_address' => ['Address', 'text', 'Shown in the footer, contact page and emails.'],
         'org_email' => ['Main email', 'email', ''], 'org_email_2' => ['Second email', 'email', ''],
         'org_phone' => ['Main phone', 'text', ''], 'org_phone_2' => ['Second phone', 'text', ''],
-        'social_x' => ['X (Twitter) URL', 'url', ''], 'social_facebook' => ['Facebook URL', 'url', ''],
+        'social_x' => ['X (Twitter) URL', 'url', 'Leave blank to hide the X icon. Enter the full address, e.g. https://x.com/handle.'], 'social_facebook' => ['Facebook URL', 'url', ''],
     ]],
     'figures' => ['Figures shown on the website', 'fa-bar-chart', [
         'stat_members' => ['Total members (home page)', 'number', ''], 'stat_organisations' => ['Employer organisations', 'number', ''],

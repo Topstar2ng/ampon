@@ -46,7 +46,7 @@ function eventCard(array $ev): string
         <h3 class="mt-s">New dates are announced here first</h3>
         <p class="mt-s">Subscribe to the AMPON briefing below, or follow us on X and Facebook, to hear about the next convention, summit and outreach near you.</p>
         <div class="btn-row btn-row--center mt-m">
-          <a class="btn btn--outline" href="<?= e(org('x')) ?>" target="_blank" rel="noopener"><?= icon('x', 'icon icon--sm') ?>Follow on X</a>
+          <?php if (org('x')): ?><a class="btn btn--outline" href="<?= e(org('x')) ?>" target="_blank" rel="noopener"><?= icon('x', 'icon icon--sm') ?>Follow on X</a><?php endif; ?>
           <a class="btn btn--outline" href="<?= e(org('facebook')) ?>" target="_blank" rel="noopener"><?= icon('facebook', 'icon icon--sm') ?>Join on Facebook</a>
         </div>
       </div>

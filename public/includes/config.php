@@ -68,7 +68,8 @@ const ORG = [
     'emails'  => ['mail2ampon@gmail.com', 'mail2ampon@ampon.org'],
     'social'  => [
         'facebook' => 'https://www.facebook.com/groups/257215688608526',
-        'x'        => 'https://x.com/AmponNig',
+        // x.com/AmponNig (from the old site) no longer exists; set the confirmed handle in Admin → Settings.
+        'x'        => '',
     ],
     'bank' => [
         'bank'    => 'United Bank for Africa (UBA)',
