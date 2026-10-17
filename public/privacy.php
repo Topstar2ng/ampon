@@ -1,0 +1,53 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/includes/functions.php';
+
+$page = [
+    'title'       => 'Privacy Policy',
+    'description' => 'How the Association of Meteorological Professionals of Nigeria (AMPON) collects, uses and protects personal information submitted through this website.',
+    'path'        => '/privacy',
+    'crumbs'      => ['Privacy policy' => '/privacy'],
+];
+require __DIR__ . '/includes/header.php';
+
+echo page_hero([
+    'photo'   => 'green-savanna',
+    'eyebrow' => 'Legal',
+    'title'   => 'Privacy <span class="accent">policy</span>',
+    'lead'    => 'We respect your privacy and handle your information carefully, in line with the Nigeria Data Protection Act 2023.',
+]);
+?>
+
+<section class="section">
+  <div class="container container--narrow prose">
+    <h2>Who we are</h2>
+    <p>This website is operated by the <?= e(ORG['name']) ?> (“AMPON”, “we”), <?= e(ORG['address']['street']) ?>, <?= e(ORG['address']['locality']) ?>, Nigeria. You can contact us about privacy at <a href="mailto:<?= e(ORG['emails'][0]) ?>"><?= e(ORG['emails'][0]) ?></a>.</p>
+
+    <h2>What we collect</h2>
+    <p>We only collect information you choose to give us through the forms on this website:</p>
+    <ul>
+      <li><strong>Contact and partnership enquiries:</strong> your name, organisation, email, phone number and message.</li>
+      <li><strong>Donation notices:</strong> your name, contact details, the amount and purpose of your gift.</li>
+      <li><strong>Newsletter:</strong> your email address.</li>
+    </ul>
+    <p>Membership registration, sign-in and certificate applications take place on the AMPON member portal, which has its own terms.</p>
+
+    <h2>How we use it</h2>
+    <ul>
+      <li>To reply to your enquiry and manage partnerships, donations and memberships.</li>
+      <li>To send the AMPON briefing if you subscribed — you can unsubscribe at any time by replying “unsubscribe”.</li>
+      <li>To keep records required for good governance and accountability.</li>
+    </ul>
+    <p>We do not sell or rent your information, and we only share it with people who need it to respond to you.</p>
+
+    <h2>Cookies and third parties</h2>
+    <p>This website does not use advertising or tracking cookies. Fonts are loaded from Google Fonts and the contact page includes an embedded Google Map; these services may receive your IP address when the page loads.</p>
+
+    <h2>Retention and your rights</h2>
+    <p>We keep your information only as long as needed for the purpose it was collected. You may ask to see, correct or delete the personal information we hold about you by emailing us.</p>
+
+    <p class="muted mt-l"><em>Last updated: <?= date('j F Y', filemtime(__FILE__)) ?></em></p>
+  </div>
+</section>
+
+<?php require __DIR__ . '/includes/footer.php'; ?>
