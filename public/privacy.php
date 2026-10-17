@@ -30,11 +30,15 @@ echo page_hero([
       <li><strong>Donation notices:</strong> your name, contact details, the amount and purpose of your gift.</li>
       <li><strong>Newsletter:</strong> your email address.</li>
     </ul>
-    <p>Membership registration, sign-in and certificate applications take place on the AMPON member portal, which has its own terms.</p>
+    <ul>
+      <li><strong>Membership applications:</strong> your name, contact details, professional or study details, passport photograph and any supporting documents you upload. Photos and documents are stored privately and are only seen by AMPON’s membership officers; your photo is printed on your membership certificate.</li>
+      <li><strong>Payments:</strong> online payments are processed by <a href="https://paystack.com/terms" rel="noopener" target="_blank">Paystack</a>. AMPON receives the payment reference, amount and status — never your card details.</li>
+    </ul>
+    <p>Certificate verification at <a href="/verify">/verify</a> shows only a member’s name, membership number, category and validity.</p>
 
     <h2>How we use it</h2>
     <ul>
-      <li>To reply to your enquiry and manage partnerships, donations and memberships.</li>
+      <li>To reply to your enquiry, process membership applications, dues and donations, and issue receipts and certificates.</li>
       <li>To send the AMPON briefing if you subscribed — you can unsubscribe at any time by replying “unsubscribe”.</li>
       <li>To keep records required for good governance and accountability.</li>
     </ul>
@@ -51,7 +55,7 @@ echo page_hero([
     <p>Where required by law, we ask for your consent before personalised ads are shown. You can block or delete cookies in your browser settings at any time; the website will still work.</p>
 
     <h2>Other third-party services</h2>
-    <p>Fonts are loaded from Google Fonts and the contact page includes an embedded Google Map; these services may receive your IP address when the page loads. We do not use any other tracking cookies.</p>
+    <p>Fonts are loaded from Google Fonts and the contact page includes an embedded Google Map; these services may receive your IP address when the page loads. We also keep anonymous visit statistics (pages viewed, device type, country) to improve the site; visitor IP addresses are deleted after a set period. A session cookie keeps you signed in to the member portal.</p>
 
     <h2>Retention and your rights</h2>
     <p>We keep your information only as long as needed for the purpose it was collected. You may ask to see, correct or delete the personal information we hold about you by emailing us.</p>

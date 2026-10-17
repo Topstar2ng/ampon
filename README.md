@@ -1,13 +1,13 @@
-# AMPON website redesign
+# AMPON website, admin panel & member portal
 
-The redesigned website of the **Association of Meteorological Professionals of Nigeria (AMPON)**. It replaces the public pages of [ampon.org](https://ampon.org).
+The redesigned website and backend of the **Association of Meteorological Professionals of Nigeria (AMPON)**. It replaces [ampon.org](https://ampon.org), including the old vendor's member portal.
 
 | | |
 |---|---|
-| Staging | https://ampon.techdavez.com (hidden from search engines, no ads) |
+| Staging | https://ampon.techdavez.com (hidden from search engines, no ads) · admin at `/admin/` · members at `/portal` |
 | Production (planned) | https://ampon.org |
 | Repository | `techdavez:repositories/ampon`, branch `main` |
-| Stack | Plain PHP 8, one CSS file, one small JS file. No framework, database or build step. |
+| Stack | Plain PHP 8.3 + MariaDB/MySQL. No framework or build step. Same architecture as the Techdavez CMS (techdavez.com). |
 | Design & development | [Techdavez Integrated Systems](https://techdavez.com) (credited in the site footer) |
 
 ---
@@ -18,7 +18,8 @@ The redesigned website of the **Association of Meteorological Professionals of N
 2. **Attract support and investors.** Every page leads to a clear next step: *Partner with us*, *Donate* or *Become a member*.
 3. **Champion the climate cause.** Climate change and "Green Earth" are now a central message, with a dedicated page.
 4. **SEO-friendly**, so AMPON ranks for searches about meteorology, climate resilience and professional membership in Nigeria.
-5. **Keep what already works:** the member portal, the events site, the Google AdSense account and AMPON's existing content.
+5. **A real backend:** one admin panel for content, members, payments and messages, and a member portal for registration, dues and certificates.
+6. **Keep what already works:** the events site, the Google AdSense account and AMPON's existing content.
 
 ## 2. What changed compared with the old site
 
@@ -27,177 +28,191 @@ The redesigned website of the **Association of Meteorological Professionals of N
 | Look and feel | Bootstrap template with stock images (headphones, a city skyline) | Custom design system: navy, climate green and sunrise amber, with photos of Nigeria |
 | Climate cause | Briefly mentioned on the donations page | Dedicated **Climate Action & Green Earth** page, plus a section on the home page |
 | Investors and sponsors | One block of text and a bank account | **Partner & Invest** page: six ways to partner, partner benefits, transparency commitments, FAQ and an enquiry form |
-| Donations | "Proceed to Payment" button that didn't go anywhere | Bank details with a copy button, plus a form to tell AMPON about a gift |
+| Donations | "Proceed to Payment" button that didn't go anywhere | **Online giving through Paystack** (card, transfer, USSD) with instant receipts, plus bank transfer and pledges |
+| Membership | Vendor portal; certificates applied for separately | **New member portal:** apply online, email verification, approval workflow, dues online, downloadable PDF certificate, public verification |
+| Content updates | Needed a developer | **Admin panel:** news, events, leadership, affiliations, figures, page SEO, newsletter, settings |
+| Messages | Emailed only | Saved to an **admin inbox** with replies, notes and statuses; senders get an acknowledgement |
+| News | Blog loaded by script (often empty) | News section with categories, search, RSS and share buttons, written in the admin |
 | Credibility | Facts not sourced | Cited climate facts (NEMA/UNICEF, Global Commission on Adaptation, WMO, Nigeria's net-zero strategy) |
 | Constitution | Plain page | Readable layout with a contents list. Text ported word for word |
-| URLs | `about.php`, `donations.php` | Clean URLs (`/about`, `/donate`). Old URLs redirect permanently |
-| SEO | Generic titles, no sitemap, no structured data | Unique titles and descriptions, sitemap, structured data, social-sharing tags |
+| URLs | `about.php`, `donations.php`, `signin.php` | Clean URLs (`/about`, `/donate`, `/portal/login`). Old URLs redirect permanently |
+| SEO | Generic titles, no sitemap, no structured data | Unique titles and descriptions, sitemap with news and events, structured data, social-sharing tags |
 | Speed | jQuery, Bootstrap and 10+ plugin scripts | Small CSS and JS files, responsive WebP images, lazy loading |
-| Forms | Basic | Spam protection, rate limiting, email notifications and a backup log |
-| Mobile | Template behaviour | Designed and tested at phone width (390px) |
-| Tracking | A third-party visitor-tracking script and iframe (`tecspectratechnologies.com`) | Removed. AdSense is the only third-party script |
+| Tracking | A third-party visitor-tracking script and iframe (`tecspectratechnologies.com`) | Removed. Built-in privacy-friendly analytics; AdSense is the only third-party script |
 
 ## 3. Site map
 
 | Page | URL | Purpose |
 |---|---|---|
-| Home | `/` | Who AMPON is, why weather and climate matter, programmes, partnering, affiliations |
-| About | `/about` | Purpose, nine constitutional objectives, membership strength, history timeline, leadership, affiliations |
-| Climate Action | `/climate-action` | Nigeria's climate risks, the case for early warnings, five climate commitments, Green Earth, ways to help |
+| Home | `/` | Who AMPON is, why weather and climate matter, programmes, partnering, latest news and next event, affiliations |
+| About | `/about` | Purpose, objectives, membership strength, history, leadership (from the admin), affiliations |
+| Climate Action | `/climate-action` | Climate risks, early warnings, five climate commitments, Green Earth, ways to help |
 | Programmes | `/programmes` | ProCYM, ProWAM, Certification, AMPON Charity, training, awards |
-| Membership | `/membership` | Benefits, the four membership categories (MMPN/AMPN/CMPN), how to join, FAQ |
-| Partner & Invest | `/partner` | Partnership options for sponsors and investors, and an enquiry form |
-| Donate | `/donate` | What donations fund, bank details, donation form |
-| Events | `/events` | Types of events, the 2023 Summit, link to events.ampon.org |
-| Contact | `/contact` | Address, phone numbers, emails, form, map |
-| Constitution | `/constitution` | Full constitution with a contents list |
-| Privacy & cookies | `/privacy` | Data protection and the AdSense cookie disclosures |
-| Photo credits | `/credits` | Licences for every photograph |
-
-**Unchanged and only linked to:** member sign-in, registration, certificate application and the blog (`signin.php`, `register.php`, `applycertificate.html`, `blog.php` on ampon.org), and the events site (`events.ampon.org`).
+| Membership | `/membership` | Benefits, the four categories (MMPN/AMPN/CMPN), how to join, FAQ |
+| Partner & Invest | `/partner` | Partnership options and enquiry form |
+| Donate | `/donate` | Online giving (when Paystack is connected), bank details, pledge form |
+| News | `/news`, `/news/{slug}`, `/news/feed` | Articles from the admin, with RSS |
+| Events | `/events`, `/events/{slug}` | Upcoming and past events from the admin |
+| Verify a certificate | `/verify` | Public check of a membership number or certificate code |
+| Contact | `/contact` | Address, phones, emails, form, map |
+| Constitution, Privacy, Photo credits | `/constitution`, `/privacy`, `/credits` | Reference pages |
+| **Member portal** | `/portal` | See section 9 |
+| **Admin panel** | `/admin/` | See section 8 |
 
 ## 4. Design
 
-- **Colours:** deep navy `#0B2A3F` (the sky and authority), climate green `#22A06B` (Green Earth) and sunrise amber `#F5A524` (carried over from the old gold, used for calls to action).
+- **Colours:** deep navy `#0B2A3F`, climate green `#22A06B` and sunrise amber `#F5A524` (carried over from the old gold, used for calls to action).
 - **Fonts (Google Fonts):** *Sora* for headings, *Inter* for body text and *Instrument Serif* italic for highlighted words.
-- **Logo mark:** a new SVG (`assets/img/brand/ampon-mark.svg`) based on the official emblem: a cloud, rain, an amber ring and a green leaf for the climate cause. The original emblem is kept at `assets/img/brand/ampon-emblem.png`. If AMPON has a high-resolution or vector version of its official logo, it can replace the mark.
-- **Photography:** 13 openly licensed photos from Wikimedia Commons, mostly of Nigeria (Obudu, Kano airport, Azare floods, farmers, students at a weather station, tree planting). Each one is credited on `/credits` as its licence requires. Real AMPON event photos should replace them over time.
-- **Footer credit:** "Designed by Techdavez Integrated Systems" links to techdavez.com from every page (`includes/footer.php`).
-- **Accessibility:** skip link, keyboard-friendly menus, visible focus outlines, alt text on every image, and motion turned off for visitors who ask their device for reduced motion.
+- **Logo mark:** a new SVG (`assets/img/brand/ampon-mark.svg`) based on the official emblem: a cloud, rain, an amber ring and a green leaf. The original emblem is kept at `assets/img/brand/ampon-emblem.png`.
+- **Photography:** 13 openly licensed photos from Wikimedia Commons, credited on `/credits`. Real AMPON photos should replace them over time; admins can already upload their own for news, events and leaders.
+- **Footer credit:** "Designed by Techdavez Integrated Systems" links to techdavez.com from every page.
+- **Accessibility:** skip link, keyboard-friendly menus, visible focus outlines, alt text, and reduced motion when the visitor asks for it.
 
 ## 5. Content: sources and items to confirm
 
-All organisation facts come from the existing ampon.org: objectives, history, founders, leadership, membership categories, programme descriptions, constitution text, bank details and contacts. New text such as headlines, the climate agenda and partnership options was written for the redesign.
+All organisation facts come from the existing ampon.org. New text such as headlines, the climate agenda and partnership options was written for the redesign. The 2023 Summit date (13 July 2023) comes from the countdown on events.ampon.org.
 
 **Please confirm with AMPON before going live:**
 
-1. **National President.** The old home page names *Osarenren Sylvester*, but the old history section names *Ridwan Bashir*. The new site uses Ridwan Bashir.
-2. **Climate commitments and partnership options.** These are worded as advocacy and opportunities, not as completed projects. Check they match AMPON's real plans.
-3. **Membership numbers** (359 total: 354 professional, 3 associate, 2 corporate, 10 organisations) come from the old site's counters. Update them in `config.php` as membership grows.
-4. **Constitution Articles V–X** only had one-line summaries on the old site. The full text can be added to `constitution.php`.
-5. **Real form test.** Send one message from `/contact` and confirm it reaches mail2ampon@gmail.com.
+1. **National President.** The old home page names *Osarenren Sylvester*, but the old history section names *Ridwan Bashir*. The site uses Ridwan Bashir. This name also prints on certificates (Admin → Leadership).
+2. **Annual dues** for each category (Admin → Settings → Membership dues). They are 0 until set; while 0, certificates are issued on approval.
+3. **Paystack account** for AMPON (see section 10).
+4. **Climate commitments and partnership options** are worded as advocacy, not completed projects. Check they match AMPON's plans.
+5. **Membership figures** on the home and About pages (Admin → Settings → Figures).
+6. **Constitution Articles V–X** only had one-line summaries on the old site.
 
 ## 6. SEO
 
 | Feature | Details |
 |---|---|
-| Titles and descriptions | Unique on every page and sized so search results don't cut them off (titles 31–62 characters, descriptions 128–151) |
+| Titles and descriptions | Unique on every page and sized for search results. Admins can override any page's title and description (Admin → Pages & SEO); news posts have their own SEO fields |
 | Headings | Exactly one H1 per page, and no skipped heading levels |
-| Canonical URLs | Every page points search engines to its `https://ampon.org/...` address. The 404 page has none |
-| Structured data (JSON-LD) | `NGO` (name, logo, address, contacts, social profiles), `WebSite`, `WebPage`, `BreadcrumbList`, `AboutPage`, `ContactPage`, and `FAQPage` on Membership and Partner |
-| Social sharing | Open Graph and Twitter tags with a 1200×630 preview image |
-| Sitemap | `/sitemap.xml`, generated automatically with last-modified dates |
-| robots.txt | Production: allows everything, gives the AdSense crawler full access and lists the sitemap. Staging: blocks everything |
-| Clean URLs and redirects | `/about` instead of `about.php`. Old URLs redirect permanently, so existing search rankings carry over: `index.php` → `/`, `about.php` → `/about`, `donations.php` → `/donate`, `termsandcondition.html` → `/privacy` |
-| Speed | WebP images in two sizes (800px and 1600px). The main image loads first and the rest load as you scroll. Width and height are set to stop layout shift. CSS and JS are cached for a year |
-| Staging protection | Hidden from search engines three ways: a robots meta tag, an `X-Robots-Tag` header and `robots.txt` |
-| Security | HTTPS forced, a single `ampon.org` host (www redirects), security headers, and `includes/` blocked from the web |
-
-The audit was run with the site simulating the production domain: every page passed the checks for titles, descriptions, H1s, heading order, alt text, canonicals, structured data and internal links.
+| Canonical URLs | Every page points to its `https://ampon.org/...` address. The 404 page has none |
+| Structured data (JSON-LD) | `NGO`, `WebSite`, `WebPage`, `BreadcrumbList`, `AboutPage`, `ContactPage`, `FAQPage`, **`NewsArticle`** on posts and **`Event`** on events |
+| Social sharing | Open Graph and Twitter tags; posts and events use their own image |
+| Sitemap | `/sitemap.xml`, generated automatically, including every published post and event |
+| robots.txt | Production: allows the public site, keeps `/admin/`, `/portal/` and `/pay/` out of search, and gives the AdSense crawler full access. Staging: blocks everything |
+| Redirects | Old URLs redirect permanently: `index.php`, `about.php`, `donations.php`, `termsandcondition.html`, `signin.php` → `/portal/login`, `register.php` → `/portal/register`, `applycertificate.html` → `/portal`, `blog.php` → `/news` |
+| Speed | WebP images in two sizes, lazy loading, width/height set, long caching for CSS and JS |
+| Staging protection | Hidden from search engines three ways (meta tag, `X-Robots-Tag` header, robots.txt) |
 
 ## 7. Google AdSense
 
-The old site used AdSense **Auto ads** with publisher ID `ca-pub-4636956940282386`. That setup is kept:
+The old site's AdSense **Auto ads** (publisher `ca-pub-4636956940282386`) is kept:
 
-- **Script:** the AdSense script loads in the `<head>` of every page, only on ampon.org (`ADS_ENABLED` in `config.php`). Staging never loads ads, so it can't break AdSense policy.
-- **Verification:** the `google-adsense-account` tag is included on production.
-- **`ads.txt`:** `/ads.txt` contains the same line as the current live file: `google.com, pub-4636956940282386, DIRECT, f08c47fec0942fa0`.
-- **No ads where there's no content:** the 404 page doesn't load the ad script, following Google's policy on screens without publisher content.
-- **Privacy policy:** `/privacy` now has the disclosures AdSense requires. It explains that Google and other third parties use cookies to serve ads based on earlier visits, and links to Google Ads Settings, aboutads.info and Google's partner-sites policy. It's linked from every page footer as "Privacy & cookies".
-- **Content quality:** AdSense favours sites with original content, clear navigation, a privacy policy and contact details. All of these are present.
+- The ad script and `google-adsense-account` tag load **only on ampon.org**, never on staging. An admin can switch ads off in Settings.
+- `/ads.txt` contains `google.com, pub-4636956940282386, DIRECT, f08c47fec0942fa0`.
+- No ads on the 404 page, payment results, the portal or the admin.
+- `/privacy` has the advertising-cookie disclosures and opt-out links AdSense requires.
 
-**AdSense account actions after go-live (in the AdSense dashboard, no code changes needed):**
-- Check that ampon.org still shows as **Ready** under *Sites*.
-- Under *Privacy & messaging*, turn on Google's certified consent message (CMP) for EEA, UK and Swiss visitors. Google requires this for showing ads to those visitors.
-- Optionally use *Auto ads → Page exclusions* or *Ad load* to keep ads out of the hero areas.
+**After go-live, in the AdSense dashboard:** check ampon.org shows as **Ready**, and turn on Google's consent message (CMP) for EEA, UK and Swiss visitors under *Privacy & messaging*.
 
-## 8. Forms
+## 8. Admin panel (`/admin/`)
 
-Four forms (contact, partner enquiry, donation notice, newsletter) all post to `submit.php`. Each submission is:
+Built on the same architecture and conventions as the techdavez.com admin.
 
-- **checked for spam** with a hidden honeypot field, a signed token that rejects bots submitting faster than 3 seconds or more than 2 days after loading, and a limit of 6 submissions per visitor every 10 minutes. The limit uses the real visitor IP behind Cloudflare.
-- **validated:** required fields, a valid email address, length limits, and protection against email-header injection.
-- **emailed** to `mail2ampon@gmail.com` (`MAIL_TO` in `config.php`) with *Reply-To* set to the visitor's address.
-- **logged** to `~/ampon-data/submissions.jsonl`, outside the web root, so nothing is lost if email fails. Newsletter sign-ups also go to `~/ampon-data/newsletter.csv`.
-
-Forms submit in place with JavaScript, and still work without it (the page reloads with a confirmation).
-
-## 9. Editing content
-
-Most facts live in **`public/includes/config.php`**:
-
-| To change… | Edit |
+| Section | What it does |
 |---|---|
-| Phone numbers, emails, address, social links, bank details | `ORG` |
-| Membership numbers | `STATS` |
-| Leadership names and roles | `LEADERSHIP` |
-| Sectors shown on the home page | `SECTORS` |
-| Affiliations and logos | `AFFILIATIONS` (logo files go in `assets/img/partners/`) |
-| Menu | `NAV` |
-| AdSense ID, Search Console verification code | `ADSENSE_CLIENT`, `GOOGLE_SITE_VERIFICATION` |
-| Where form emails go | `MAIL_TO` |
+| **Dashboard** | Approved/pending members, dues and donations this year, new messages, 30-day traffic chart, applications to approve, latest payments, recent activity, setup reminders |
+| **Analytics** | Page views and unique visitors (7 days to 12 months), top pages, traffic sources, referrers, countries, devices, browsers; bots counted separately |
+| **Members** | Filter by status, category, state and dues; search; **approve in bulk**; export CSV; add members by hand; **import a CSV** from the old portal (optionally emailing activation links) |
+| **Member record** | Full details, passport photo and documents (stored privately), approve with automatic number (e.g. `AMPON/MMPN/2026/0001`) or decline with a reason, suspend/reinstate, edit details, record dues paid offline, download the certificate, resend emails, internal notes, history |
+| **Payments** | Dues and donations with totals; confirm pledges and bank transfers (emails a receipt); re-check Paystack; record offline donations; export CSV |
+| **Inbox** | Contact, partnership and donation messages; reply by email from the admin; statuses and notes |
+| **News** | Rich-text editor with image upload, cover image, categories, featured, scheduled publishing, SEO fields, view counts |
+| **Events** | Dates, venue, programme, image, registration link, highlight on the home page |
+| **Leadership / Affiliations** | People and partner organisations shown on the site (with photos/logos and ordering) |
+| **Pages & SEO** | Override any page's title and description, with a live Google-style preview |
+| **Newsletter** | Compose with the editor, send a test, send to subscribers, approved members or both; batched sending with progress; subscriber list with double opt-in, export and one-click unsubscribe |
+| **Settings** | Contacts, website figures, dues, bank account, Paystack keys, registration lists (employers, institutions, centres), email/SMTP with test send, 2FA requirement, analytics retention, ads switch |
+| **Admin users** | Invite by email, six roles (Super admin, Admin, Membership officer, Finance, Editor, Viewer), deactivate, reset 2FA |
+| **Activity log, System** | Who did what and when; health checks, email log and one-click database updates |
 
-Page text is in the matching `public/<page>.php` file. After changing CSS or JS, increase `ASSET_VERSION` so browsers download the new files.
+**Security:** CSRF tokens on every form; lockout after 5 failed logins per IP or 10 per account in 15 minutes; optional or enforced **two-step verification** (authenticator app, recovery codes, "trust this browser for 30 days"); 2-hour idle timeout; secure, HttpOnly cookies; role-based access to each section; uploads checked by real file content; rich text cleaned through an allow-list; member documents stored **outside the web root**.
 
-## 10. Project structure
+## 9. Member portal (`/portal`)
+
+1. **Apply** (`/portal/register`): choose Professional, Associate, Student or Corporate; category-specific questions (employer, certificate class, post-training centre, institution, organisation details); passport photo and supporting documents; password.
+2. **Confirm email:** the application then goes to the Membership Committee, and the notification email receives an alert.
+3. **Approval:** an admin approves (assigning the next membership number) or declines with a reason; the applicant is emailed either way.
+4. **Dues:** members pay the year's dues **online via Paystack**, or report a **bank transfer** for the secretariat to confirm.
+5. **Certificate:** once approved and paid up, members download a branded **PDF certificate** with their photo, number, validity date and a verification code, signed by the National President and Secretary General.
+6. **Verification:** anyone can confirm a certificate at `/verify`.
+7. Members can update their details, change their password and reset a forgotten one. Members imported from the old portal activate their account with "Forgot your password?".
+
+## 10. Payments (Paystack)
+
+1. AMPON creates a Paystack account (paystack.com) in the Association's name and completes verification.
+2. Admin → Settings → Online payments: paste the **Public key** and **Secret key** (test keys first, then live keys).
+3. In Paystack → Settings → API Keys & Webhooks, set **Webhook URL** to `https://ampon.org/pay/webhook` and **Callback URL** to `https://ampon.org/pay/callback`.
+
+Amounts are always checked with Paystack on the server before a payment is recorded; webhooks are verified by their signature; receipts are emailed automatically. Until keys are added, the site falls back to bank transfer and pledges.
+
+## 11. Forms and email
+
+- Website forms (contact, partner, donation notice, newsletter) have spam protection (honeypot, signed time token, rate limits) and save to the database, with a backup copy in `~/ampon-data/submissions.jsonl`.
+- Email is sent from the site's own domain; set an SMTP mailbox in Settings for best deliverability. Every email is logged (Admin → System).
+- **Staging:** admin notifications currently go to techdavez@gmail.com so test sign-ups don't reach AMPON. Change *Settings → Email → Send notifications to* back to mail2ampon@gmail.com (or AMPON's preferred address) at go-live.
+
+## 12. Project structure
 
 ```
-public/                       → uploaded to the website's document root
-  .htaccess                   clean URLs, redirects, HTTPS, security headers, caching
-  index.php … credits.php     the 12 pages, plus 404.php
-  submit.php                  form handler
-  sitemap.php robots.php manifest.php   served as /sitemap.xml, /robots.txt, /site.webmanifest
-  ads.txt                     AdSense authorised sellers file
-  includes/
-    config.php                organisation facts and settings  ← edit here
-    functions.php             helpers: images, icons, forms, page sections
-    header.php / footer.php   page head (SEO, structured data, AdSense), menu, footer
-    photos.php                photo list with licence details
-  assets/css/main.css         the whole design system
-  assets/js/main.js           menu, scroll effects, counters, forms (optional extras)
-  assets/img/                 photos (WebP), brand files, partner logos
-tools/router.php              local preview server
-tools/photo-credits.json      source data for photos.php
-source-photos/                original full-size photos (not in git)
-deploy.sh                     deployment script
+public/                      → the website's document root
+  .htaccess                  clean URLs, routes, redirects, HTTPS, security headers, caching
+  index.php … credits.php    public pages; news.php, news-post.php, event.php, verify.php
+  submit.php, pay.php        form handler; payments (donate, dues, callback, webhook)
+  newsletter.php             subscription confirm / unsubscribe
+  admin/                     admin panel (pages, ajax/, css/, js/, includes/)
+  portal/                    member portal
+  includes/                  config, db, core (auth, mail, uploads), members, payments,
+                             content, analytics, newsletter, pdf (certificate), header/footer
+    config.php               organisation defaults and site settings (in git)
+    config.local.php         database credentials (server only, NOT in git)
+  database/                  migrate.php, create-admin.php, migrations/ (numbered)
+  cron/run.php               scheduled jobs
+  lib/                       SMTPMailer, TOTP (2FA), FPDF (certificates)
+  uploads/                   admin-uploaded images (scripts blocked)
+~/ampon-data/                outside the web root: private member files, backup logs, secret key
+tools/router.php             local preview router
+deploy.sh                    deployment (rsync + database updates)
 ```
 
-## 11. Local preview and deployment
+## 13. Running and deploying
+
+**Local** (Docker, like techdavez.com):
 
 ```bash
-# Preview locally at http://localhost:8080
-php -S localhost:8080 -t public tools/router.php
-
-# Deploy to staging
-./deploy.sh
+docker run -d --name ampon-mariadb -e MARIADB_ROOT_PASSWORD=root -e MARIADB_DATABASE=ampon \
+  -e MARIADB_USER=ampon -e MARIADB_PASSWORD=ampon -p 127.0.0.1:3308:3306 mariadb:11.4
+docker run -d --name ampon-mail -p 127.0.0.1:8026:8025 -p 127.0.0.1:1026:1025 axllent/mailpit
+# public/includes/config.local.php → DB_HOST 127.0.0.1, DB_PORT 3308, ampon/ampon/ampon
+php public/database/migrate.php localhost:8090
+php public/database/create-admin.php you@example.com "Your Name" super_admin localhost:8090
+php -S localhost:8090 -t public tools/router.php
 ```
+In Admin → Settings → Email set SMTP host `127.0.0.1`, port `1026`, security `none`; read mail at http://localhost:8026.
 
-Push code to the repository with `git push`. Deploying is a separate step (`deploy.sh`).
+**Deploy to staging:** `./deploy.sh` (uploads files without touching the server's `config.local.php` or uploads, then runs database updates).
 
-## 12. Go-live checklist (moving to ampon.org)
+**Server setup (already done on staging):** database `techkyff_ampon`; `includes/config.local.php` with its credentials; cron every 5 minutes:
+`*/5 * * * * /usr/local/bin/php /home/techkyff/ampon.techdavez.com/cron/run.php ampon.techdavez.com`
 
-The ampon.org document root also holds the **member portal** (`signin.php`, `register.php`, `applycertificate.html`, `blog.php`, `forms/`, `assets/`). The new site sits alongside it:
+**New admin from the command line:** `php database/create-admin.php email "Name" role host` prints a set-password link.
 
-1. **Back up** the current ampon.org document root and its database.
-2. **Check for clashes:** the new `index.php`, `about.php`, `contact.php` and `constitution.php` replace the old ones. If the portal pages use the old `assets/css/style.css` or `assets/vendor/`, keep those folders. `deploy.sh` never deletes files, so they stay unless removed by hand.
-3. **Merge `.htaccess`** with any rules the portal already relies on.
-4. **Deploy:** `PROD_TARGET=<user>@<host>:<docroot>/ ./deploy.sh production`
-5. **Check on the live domain:**
-   - `https://ampon.org/robots.txt` allows crawling and lists the sitemap.
-   - Page source shows `index, follow` and the `adsbygoogle.js` script.
-   - `https://ampon.org/ads.txt` shows the publisher line.
-   - Old URLs (`/about.php`, `/donations.php`) redirect.
-   - Member sign-in and registration still work.
-   - A test message from `/contact` arrives in the inbox.
-6. **Cloudflare:** ampon.org is behind Cloudflare, which currently adds its "content signals" comments to robots.txt. That's fine, but purge the Cloudflare cache after deploying.
-7. **Google Search Console:** verify ampon.org (DNS, or paste the code into `GOOGLE_SITE_VERIFICATION`), submit `https://ampon.org/sitemap.xml`, and request indexing of the home page.
-8. **AdSense:** follow the account actions in section 7.
+## 14. Go-live checklist (moving to ampon.org)
 
-## 13. Suggested next steps
+1. **Back up** the current ampon.org files and database.
+2. **Export the old portal's members** (name, email, phone, category, membership number, state, employer…) to CSV. Import them in Admin → Members → Import, ticking "email an activation link" when ready.
+3. **Create the production database** and `includes/config.local.php` on the ampon.org server; deploy with `PROD_TARGET=<user>@<host>:<docroot>/ ./deploy.sh production`.
+4. **Remove the old portal files** (`signin.php`, `register.php`, `applycertificate.html`, `blog.php`, `forms/`, old `assets/vendor/`) once the import is checked; the new `.htaccess` redirects their URLs.
+5. **Settings:** notification email, SMTP, dues, Paystack live keys and webhook, figures. Invite AMPON's admins with suitable roles and require 2FA.
+6. **Cron** on the production server (path and host for ampon.org).
+7. **Check:** robots.txt allows crawling; page source shows `index, follow` and the AdSense script; `/ads.txt`; old URLs redirect; a test registration, dues payment (Paystack test mode first) and contact message all work.
+8. **Cloudflare:** purge the cache. **Search Console:** verify ampon.org and submit `/sitemap.xml`. **AdSense:** see section 7.
 
-- Replace the stock photos with real AMPON event, outreach and member photos.
-- Supply the official logo in vector format (SVG or AI).
-- Add Google Analytics 4 (or a privacy-friendly alternative) to measure visits and form conversions.
-- Publish news regularly on the blog: fresh content helps both SEO and AdSense revenue.
-- Add an online payment gateway (Paystack or Flutterwave) to the Donate page.
+## 15. Suggested next steps
+
+- Replace stock photos with real AMPON photos; supply the official logo as a vector file.
+- Publish news regularly: it helps SEO and AdSense revenue.
 - Publish an annual impact report to support the transparency promises made to partners.
+- Possible extensions: member directory, CPD/training records, event registration with payment, SMS reminders for dues.
