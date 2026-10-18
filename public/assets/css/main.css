@@ -266,6 +266,10 @@ em.accent, .accent {
 
 @media (max-width: 1240px) {
   .nav-toggle { display: inline-flex; }
+  /* backdrop-filter makes the header the containing block for the fixed
+     menu panel, trapping it inside the header bar — drop it on mobile. */
+  .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .site-header.is-scrolled { background: rgba(255, 255, 255, .97); }
   .primary-nav {
     position: fixed; inset: var(--header-h) 0 0; z-index: 99;
     flex-direction: column; align-items: stretch; justify-content: space-between; gap: 24px;
