@@ -25,7 +25,7 @@ function amNav(string $icon, string $label, string $href, string $key, string $a
 <meta name="robots" content="noindex, nofollow">
 <meta name="csrf-token" content="<?= e(csrfToken()) ?>">
 <title><?= e($adminPageTitle) ?> — AMPON Admin</title>
-<link rel="icon" href="/assets/img/brand/ampon-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/brand/icon-32.png" type="image/png" sizes="32x32">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
@@ -39,7 +39,7 @@ function amNav(string $icon, string $label, string $href, string $key, string $a
 <div class="am-layout">
 <aside class="am-sidebar">
   <a class="am-sidebar-brand" href="/admin/dashboard.php">
-    <img src="/assets/img/brand/ampon-mark.svg" alt="">
+    <img src="/assets/img/brand/ampon-logo-160.png" alt="">
     <span><strong>AMPON</strong><small>Admin panel</small></span>
   </a>
   <nav class="am-nav" aria-label="Admin">

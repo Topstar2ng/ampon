@@ -10,7 +10,7 @@ function amAuthTop(string $title, string $intro = ''): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title><?= e($title) ?> — AMPON Admin</title>
-<link rel="icon" href="/assets/img/brand/ampon-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/brand/icon-32.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 <link rel="stylesheet" href="/admin/css/admin.css?v=<?= ASSET_VERSION ?>">
@@ -18,7 +18,7 @@ function amAuthTop(string $title, string $intro = ''): void
 <body>
 <div class="am-login-wrap">
   <div class="am-login-card">
-    <div class="am-login-logo"><img src="/assets/img/brand/ampon-mark.svg" alt="AMPON"></div>
+    <div class="am-login-logo"><img src="/assets/img/brand/ampon-logo-160.png" alt="AMPON"></div>
     <h1><?= e($title) ?></h1>
     <?php if ($intro): ?><p><?= e($intro) ?></p><?php endif; ?>
 <?php }

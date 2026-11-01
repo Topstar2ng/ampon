@@ -113,7 +113,7 @@ foreach ($page['schema'] as $node) {
 <meta name="twitter:card" content="summary_large_image">
 <?php if (org('x')): ?><meta name="twitter:site" content="@<?= e(basename(org('x'))) ?>"><?php endif; ?>
 
-<link rel="icon" href="/assets/img/brand/ampon-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/brand/icon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="/favicon.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/assets/img/brand/icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
@@ -136,7 +136,7 @@ foreach ($page['schema'] as $node) {
 <header class="site-header" data-header>
   <div class="container header-inner">
     <a class="brand" href="/" aria-label="AMPON — home">
-      <img src="/assets/img/brand/ampon-mark.svg" width="44" height="44" alt="">
+      <img src="/assets/img/brand/ampon-logo-160.png" width="52" height="52" alt="">
       <span class="brand-text"><strong>AMPON</strong><small>Meteorological Professionals<br>of Nigeria</small></span>
     </a>
 

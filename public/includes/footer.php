@@ -19,7 +19,7 @@
     <div class="footer-grid">
       <div class="footer-about">
         <a class="brand brand--footer" href="/" aria-label="AMPON — home">
-          <img src="/assets/img/brand/ampon-mark.svg" width="48" height="48" alt="" loading="lazy">
+          <img src="/assets/img/brand/ampon-logo-160.png" width="56" height="56" alt="" loading="lazy">
           <span class="brand-text"><strong>AMPON</strong><small>Meteorological Professionals<br>of Nigeria</small></span>
         </a>
         <p>Founded in <?= ORG['founded'] ?> and registered with the Corporate Affairs Commission in <?= ORG['registered'] ?>, AMPON is the professional home of Nigeria’s meteorologists — advancing weather and climate science for a safer, greener nation.</p>
