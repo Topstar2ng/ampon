@@ -5,3 +5,4 @@ public/includes/config.local.php
 public/uploads/*
 !public/uploads/.htaccess
 backups/
+/create admin
