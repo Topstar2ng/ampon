@@ -3,6 +3,7 @@
  * Payments:
  *   POST /pay/donate    online donation (Paystack) or pledge by bank transfer
  *   POST /pay/dues      member dues (portal)
+ *   POST /pay/certificate  membership certificate request (portal)
  *   GET  /pay/callback  Paystack returns the payer here
  *   POST /pay/webhook   Paystack server-to-server notification (signature checked)
  */
@@ -49,15 +50,15 @@ if ($action === 'callback') {
             <dl class="receipt">
               <dt>Reference</dt><dd><?= e($payment['reference']) ?></dd>
               <dt>Amount</dt><dd><?= e(money($payment['amount'])) ?></dd>
-              <dt>For</dt><dd><?= $payment['type'] === 'dues' ? 'Membership dues ' . (int)$payment['dues_year'] : e('Donation' . ($payment['purpose'] ? ' — ' . $payment['purpose'] : '')) ?></dd>
+              <dt>For</dt><dd><?= match ($payment['type']) { 'dues' => 'Membership dues ' . (int)$payment['dues_year'], 'cert' => 'Membership certificate', default => e('Donation' . ($payment['purpose'] ? ' — ' . $payment['purpose'] : '')) } ?></dd>
               <dt>Status</dt><dd><?= e(PAYMENT_STATUSES[$status][0] ?? $status) ?></dd>
             </dl>
           <?php endif; ?>
           <p class="mt-m"><?= $status === 'paid'
-              ? 'A receipt has been sent to ' . e((string)$payment['email']) . '. ' . ($payment['type'] === 'dues' ? 'Your certificate is now available in the member portal.' : 'Your generosity helps AMPON build a safer, greener Nigeria.')
+              ? 'A receipt has been sent to ' . e((string)$payment['email']) . '. ' . match ($payment['type']) { 'dues' => 'Thank you for keeping your membership active.', 'cert' => 'The secretariat will print your certificate and email you when the soft copy is ready; the hard copy will be delivered to you.', default => 'Your generosity helps AMPON build a safer, greener Nigeria.' }
               : 'No money has been taken. You can try again, or pay by bank transfer to ' . e(org('bank')) . ', account ' . e(org('bank_no')) . ' (' . e(org('bank_name')) . ').' ?></p>
           <div class="btn-row mt-m">
-            <?php if (($payment['type'] ?? '') === 'dues'): ?><a class="btn btn--green" href="/portal">Back to the member portal<?= icon('arrow-right', 'icon icon--sm') ?></a>
+            <?php if (in_array($payment['type'] ?? '', ['dues', 'cert'], true)): ?><a class="btn btn--green" href="/portal">Back to the member portal<?= icon('arrow-right', 'icon icon--sm') ?></a>
             <?php else: ?><a class="btn btn--green" href="<?= $status === 'paid' ? '/' : '/donate#give' ?>"><?= $status === 'paid' ? 'Back to the home page' : 'Try again' ?><?= icon('arrow-right', 'icon icon--sm') ?></a><?php endif; ?>
           </div>
         </div>
@@ -113,6 +114,51 @@ if ($action === 'dues') {
     $payment = createPayment($base);
     $url = paystackInitialize($payment);
     if (!$url) { dbRun("UPDATE am_payments SET status = 'failed' WHERE id = ?", [(int)$payment['id']]); flash('error', 'We couldn’t reach the payment provider. Please try again.'); redirect('/portal'); }
+    redirect($url, 303);
+}
+
+// ---------------------------------------------------------------- Certificate request (members)
+if ($action === 'certificate') {
+    $m = requireMember();
+    $back = '/portal/certificate-request';
+    if (!csrfValid()) { flash('error', 'Your session expired. Please try again.'); redirect($back); }
+    if ($why = certRequestBlocker($m)) { flash('error', $why); redirect('/portal'); }
+    $options = certNameOptions($m);
+    $name    = $options[(string)($_POST['name_order'] ?? '')] ?? reset($options);
+    $address = mb_substr(trim((string)($_POST['delivery_address'] ?? '')), 0, 500);
+    $phone   = mb_substr(trim((string)($_POST['phone'] ?? '')), 0, 40);
+    if ($address === '' || !preg_match('/^[+\d][\d\s-]{6,19}$/', $phone)) { flash('error', 'Please enter the delivery address for your hard copy and a valid phone number.'); redirect($back); }
+    $fee = certFee();
+    if ($fee <= 0) { flash('error', 'Certificate requests aren’t open yet. Please check back soon.'); redirect('/portal'); }
+
+    $online = ($_POST['method'] ?? '') !== 'bank';
+    if ($online && !paystackEnabled()) { flash('error', 'Online payment isn’t available yet. Please pay by bank transfer.'); redirect($back); }
+    $charge = $online ? certCharge($fee) : 0.0;
+    $req = latestCertRequest((int)$m['id']);
+    if ($req) {
+        dbRun("UPDATE am_certificate_requests SET name_on_certificate = ?, delivery_address = ?, phone = ?, fee = ?, charge = ? WHERE id = ?", [$name, $address, $phone, $fee, $charge, (int)$req['id']]);
+    } else {
+        $rid = (int)dbRun("INSERT INTO am_certificate_requests (member_id, name_on_certificate, delivery_address, phone, fee, charge) VALUES (?,?,?,?,?,?)", [(int)$m['id'], $name, $address, $phone, $fee, $charge]);
+        $req = dbOne("SELECT * FROM am_certificate_requests WHERE id = ?", [$rid]);
+        logActivity('member', (int)$m['id'], memberName($m), 'certificate.requested', 'member', (int)$m['id']);
+    }
+    $base = ['type' => 'cert', 'member_id' => (int)$m['id'], 'name' => memberPlainName($m), 'email' => $m['email'], 'phone' => $phone, 'purpose' => 'Membership certificate'];
+
+    if (!$online) {
+        $pledge = $req['payment_id'] ? dbOne("SELECT * FROM am_payments WHERE id = ? AND status = 'pledged'", [(int)$req['payment_id']]) : null;
+        if (!$pledge) {
+            $pledge = createPayment($base + ['amount' => $fee, 'method' => 'bank_transfer', 'status' => 'pledged', 'message' => mb_substr(trim((string)($_POST['note'] ?? '')), 0, 500) ?: null]);
+            dbRun("UPDATE am_certificate_requests SET payment_id = ? WHERE id = ?", [(int)$pledge['id'], (int)$req['id']]);
+            notifyAdmin('Certificate fee paid by bank transfer: ' . memberPlainName($m), '<p>' . e(memberName($m)) . ' (' . e((string)$m['membership_no']) . ') says they have paid <strong>' . e(money($fee)) . '</strong> for their membership certificate by bank transfer. Please confirm it once it reaches the account.</p>',
+                'Confirm payment', url('/admin/payments.php?status=pledged'));
+        }
+        flash('success', 'Thank you. The secretariat will confirm your transfer, then print your certificate.');
+        redirect('/portal');
+    }
+    $payment = createPayment($base + ['amount' => $fee + $charge]);
+    dbRun("UPDATE am_certificate_requests SET payment_id = ? WHERE id = ?", [(int)$payment['id'], (int)$req['id']]);
+    $url = paystackInitialize($payment);
+    if (!$url) { dbRun("UPDATE am_payments SET status = 'failed' WHERE id = ?", [(int)$payment['id']]); flash('error', 'We couldn’t reach the payment provider. Please try again.'); redirect($back); }
     redirect($url, 303);
 }
 

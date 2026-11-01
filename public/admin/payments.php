@@ -3,7 +3,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/includes/functions.php';
 requireAdmin();
 
-$type   = in_array($_GET['type'] ?? '', ['dues', 'donation'], true) ? $_GET['type'] : '';
+$type   = in_array($_GET['type'] ?? '', ['dues', 'cert', 'donation'], true) ? $_GET['type'] : '';
 $status = array_key_exists($_GET['status'] ?? '', PAYMENT_STATUSES) ? $_GET['status'] : '';
 $method = array_key_exists($_GET['method'] ?? '', PAYMENT_METHODS) ? $_GET['method'] : '';
 $year   = (int)($_GET['year'] ?? 0);
@@ -56,7 +56,7 @@ if (($_GET['export'] ?? '') === 'csv') {
     fwrite($out, "\xEF\xBB\xBF");
     fputcsv($out, ['Reference', 'Type', 'Name', 'Email', 'Phone', 'Amount (NGN)', 'Purpose / dues year', 'Method', 'Channel', 'Status', 'Paid at', 'Created', 'Gateway ref', 'Notes']);
     foreach (dbAll("SELECT * FROM am_payments $where ORDER BY created_at DESC", $p) as $r) {
-        fputcsv($out, [$r['reference'], $r['type'], $r['name'], $r['email'], $r['phone'], $r['amount'], $r['type'] === 'dues' ? $r['dues_year'] : $r['purpose'], $r['method'], $r['channel'], $r['status'], $r['paid_at'], $r['created_at'], $r['gateway_ref'], $r['notes']]);
+        fputcsv($out, [$r['reference'], $r['type'], $r['name'], $r['email'], $r['phone'], $r['amount'], $r['type'] === 'dues' ? $r['dues_year'] : ($r['type'] === 'cert' ? 'Membership certificate' : $r['purpose']), $r['method'], $r['channel'], $r['status'], $r['paid_at'], $r['created_at'], $r['gateway_ref'], $r['notes']]);
     }
     exit;
 }
@@ -80,6 +80,7 @@ include __DIR__ . '/includes/admin_head.php';
 <div class="am-tabs">
   <a href="<?= $qs(['type' => '', 'page' => null]) ?>" class="<?= !$type ? 'active' : '' ?>">All</a>
   <a href="<?= $qs(['type' => 'dues', 'page' => null]) ?>" class="<?= $type === 'dues' ? 'active' : '' ?>">Membership dues</a>
+  <a href="<?= $qs(['type' => 'cert', 'page' => null]) ?>" class="<?= $type === 'cert' ? 'active' : '' ?>">Certificates</a>
   <a href="<?= $qs(['type' => 'donation', 'page' => null]) ?>" class="<?= $type === 'donation' ? 'active' : '' ?>">Donations</a>
 </div>
 
@@ -109,7 +110,7 @@ include __DIR__ . '/includes/admin_head.php';
       <tr>
         <td><code><?= e($r['reference']) ?></code></td>
         <td><?php if ($r['member_id']): ?><a href="/admin/member.php?id=<?= (int)$r['member_id'] ?>"><strong><?= e($r['name']) ?></strong></a><?php else: ?><strong><?= e($r['name'] ?: '—') ?></strong><?php endif; ?><br><small><?= e($r['email']) ?><?= $r['phone'] ? ' · ' . e($r['phone']) : '' ?></small></td>
-        <td><?= $r['type'] === 'dues' ? 'Dues ' . (int)$r['dues_year'] . '<br><small>' . e($r['membership_no']) . '</small>' : 'Donation<br><small>' . e($r['purpose']) . '</small>' ?><?= $r['message'] ? '<br><small title="' . e($r['message']) . '">💬 ' . e(mb_strimwidth($r['message'], 0, 40, '…')) . '</small>' : '' ?></td>
+        <td><?= e(paymentLabel($r)) . '<br><small>' . e($r['type'] === 'donation' ? (string)$r['purpose'] : (string)$r['membership_no']) . '</small>' ?><?= $r['message'] ? '<br><small title="' . e($r['message']) . '">💬 ' . e(mb_strimwidth($r['message'], 0, 40, '…')) . '</small>' : '' ?></td>
         <td class="num"><strong><?= e(money($r['amount'])) ?></strong></td>
         <td><?= e(PAYMENT_METHODS[$r['method']] ?? $r['method']) ?><?= $r['channel'] ? '<br><small>' . e($r['channel']) . '</small>' : '' ?></td>
         <td><span class="am-badge am-badge-<?= e(PAYMENT_STATUSES[$r['status']][1] ?? 'muted') ?>"><?= e(PAYMENT_STATUSES[$r['status']][0] ?? $r['status']) ?></span></td>

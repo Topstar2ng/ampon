@@ -10,6 +10,7 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/content.php';
 require_once __DIR__ . '/members.php';
 require_once __DIR__ . '/payments.php';
+require_once __DIR__ . '/certificates.php';
 require_once __DIR__ . '/newsletter.php';
 
 /** HTML-escape. */

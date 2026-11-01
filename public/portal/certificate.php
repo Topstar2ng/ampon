@@ -4,9 +4,9 @@ require dirname(__DIR__) . '/includes/functions.php';
 require dirname(__DIR__) . '/includes/pdf.php';
 
 $m = requireMember();
-if (!memberInGoodStanding($m)) {
-    flash('error', 'Your certificate is available once your membership is approved and this year’s dues are settled.');
-    redirect('/portal');
+if (!certificateDownloadable($m)) {
+    flash('error', certificateIssued($m) ? 'Your soft copy can be downloaded once this year’s dues are settled.' : 'Request your membership certificate first; the soft copy is available once it is issued.');
+    redirect('/portal#certificate');
 }
 logActivity('member', (int)$m['id'], memberName($m), 'member.certificate_downloaded', 'member', (int)$m['id']);
 header('Content-Type: application/pdf');

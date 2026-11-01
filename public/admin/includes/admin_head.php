@@ -3,11 +3,12 @@
 $adminPageTitle = $adminPageTitle ?? 'Admin';
 $adminActive    = $adminActive ?? '';
 
-$badge = ['members' => 0, 'inbox' => 0, 'payments' => 0];
+$badge = ['members' => 0, 'inbox' => 0, 'payments' => 0, 'certificates' => 0];
 if (dbReady()) {
     $badge['members']  = (int)dbValue("SELECT COUNT(*) FROM am_members WHERE status = 'pending'");
     $badge['inbox']    = (int)dbValue("SELECT COUNT(*) FROM am_messages WHERE status = 'new'");
     $badge['payments'] = (int)dbValue("SELECT COUNT(*) FROM am_payments WHERE status = 'pledged'");
+    $badge['certificates'] = (int)dbValue("SELECT COUNT(*) FROM am_certificate_requests WHERE status = 'paid'");
 }
 
 function amNav(string $icon, string $label, string $href, string $key, string $active, int $badge = 0): void
@@ -49,6 +50,7 @@ function amNav(string $icon, string $label, string $href, string $key, string $a
 
     <div class="am-nav-section">Membership</div>
     <?php amNav('fa-id-card-o', 'Members', '/admin/members.php', 'members', $adminActive, $badge['members']); ?>
+    <?php amNav('fa-certificate', 'Certificates', '/admin/certificates.php', 'certificates', $adminActive, $badge['certificates']); ?>
     <?php amNav('fa-money', 'Payments', '/admin/payments.php', 'payments', $adminActive, $badge['payments']); ?>
     <?php amNav('fa-inbox', 'Inbox', '/admin/inbox.php', 'inbox', $adminActive, $badge['inbox']); ?>
 

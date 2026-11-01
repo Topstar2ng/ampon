@@ -276,7 +276,7 @@ include __DIR__ . '/includes/admin_head.php';
   <div class="am-card">
     <h2 class="am-card-title"><i class="fa fa-money"></i> Dues &amp; payments</h2>
     <?php if ($payments): ?><table class="am-table">
-      <?php foreach ($payments as $p): ?><tr><td><?= $p['type'] === 'dues' ? 'Dues ' . (int)$p['dues_year'] : 'Donation' ?><br><small><?= e(PAYMENT_METHODS[$p['method']] ?? $p['method']) ?> · <?= e(niceDate($p['paid_at'] ?: $p['created_at'])) ?></small></td><td class="num"><?= e(money($p['amount'])) ?><br><span class="am-badge am-badge-<?= e(PAYMENT_STATUSES[$p['status']][1]) ?>"><?= e(PAYMENT_STATUSES[$p['status']][0]) ?></span></td></tr><?php endforeach; ?>
+      <?php foreach ($payments as $p): ?><tr><td><?= e(paymentLabel($p)) ?><br><small><?= e(PAYMENT_METHODS[$p['method']] ?? $p['method']) ?> · <?= e(niceDate($p['paid_at'] ?: $p['created_at'])) ?></small></td><td class="num"><?= e(money($p['amount'])) ?><br><span class="am-badge am-badge-<?= e(PAYMENT_STATUSES[$p['status']][1]) ?>"><?= e(PAYMENT_STATUSES[$p['status']][0]) ?></span></td></tr><?php endforeach; ?>
     </table><?php else: ?><p class="am-muted">No payments yet.</p><?php endif; ?>
     <form method="post" style="margin-top:16px;border-top:1px solid var(--am-border);padding-top:14px"><?= csrfField() ?><input type="hidden" name="action" value="record_dues">
       <h3 style="font-size:13px;margin-bottom:8px">Record a dues payment</h3>

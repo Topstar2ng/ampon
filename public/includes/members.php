@@ -107,8 +107,8 @@ function approveMember(array $m, int $adminId): string
         'Welcome to AMPON, ' . e($m['category'] === 'corporate' ? ($m['org_name'] ?: 'colleague') : $m['first_name']) . '!',
         '<p>We are delighted to confirm that your application for <strong>' . e(categoryLabel($m['category'])) . ' membership</strong> has been approved.</p>
          <p>Your membership number is <strong>' . e($no) . '</strong>.</p>'
-         . ($dues > 0 ? '<p>Please pay your ' . date('Y') . ' annual dues of <strong>' . e(money($dues)) . '</strong> from the member portal to activate your membership certificate.</p>'
-                      : '<p>You can now download your membership certificate from the member portal.</p>'),
+         . ($dues > 0 ? '<p>Please pay your ' . date('Y') . ' annual dues of <strong>' . e(money($dues)) . '</strong> from the member portal' . (certRequiresDues() ? ', then request your membership certificate there.' : '. You can also request your membership certificate there.') . '</p>'
+                      : '<p>You can now request your membership certificate from the member portal.</p>'),
         'Go to the member portal', url('/portal')
     ));
     return $no;
@@ -157,7 +157,7 @@ function sendMemberActivation(array $m): void
     sendHtmlMail($m['email'], 'Activate your new AMPON member portal account', emailLayout(
         'Your new AMPON member portal',
         '<p>AMPON has moved to a new website and member portal. Your membership' . ($m['membership_no'] ? ' (<strong>' . e($m['membership_no']) . '</strong>)' : '') . ' has been carried over.</p>
-         <p>Set a password to activate your account. You can then pay your dues, update your profile and download your membership certificate.</p>',
+         <p>Set a password to activate your account. You can then pay your dues, update your profile and get your membership certificate.</p>',
         'Activate my account', url('/portal/reset?token=' . $token . '&activate=1'),
         'This link is valid for 14 days.'
     ));

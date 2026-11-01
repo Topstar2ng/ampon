@@ -28,6 +28,7 @@ const ADMIN_PAGE_SECTIONS = [
     'analytics.php' => 'analytics',
     'members.php' => 'members', 'member.php' => 'members', 'member-file.php' => 'members', 'import.php' => 'members',
     'payments.php' => 'payments',
+    'certificates.php' => 'members',
     'inbox.php' => 'inbox',
     'news.php' => 'content', 'events.php' => 'content', 'leaders.php' => 'content', 'affiliations.php' => 'content', 'pages.php' => 'content',
     'ajax/upload_image.php' => 'content',

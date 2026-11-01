@@ -19,6 +19,12 @@ const SETTINGS_GROUPS = [
         'dues_professional' => ['Professional', 'number', ''], 'dues_associate' => ['Associate', 'number', ''],
         'dues_student' => ['Student', 'number', ''], 'dues_corporate' => ['Corporate', 'number', 'Set 0 if a category pays no dues; certificates are then issued on approval.'],
     ]],
+    'certificates' => ['Membership certificate requests', 'fa-certificate', [
+        'cert_fee' => ['Application fee (₦)', 'number', 'What a member pays to request the certificate (printed hard copy plus soft copy). Set 0 to close requests.'],
+        'cert_charge_enabled' => ['Add a processing charge to online payments', 'check', 'Untick to absorb the Paystack charge instead of passing it on.'],
+        'cert_charge_percent' => ['Processing charge (%)', 'number', 'Added on top of the fee for Paystack payments. Bank transfers pay the fee only.'],
+        'cert_require_dues' => ['Require this year’s dues to be paid first', 'check', 'Members must settle the current year’s dues before requesting, and to download the soft copy.'],
+    ]],
     'bank' => ['Bank account (shown on Donate and in the portal)', 'fa-university', [
         'bank_name' => ['Bank', 'text', ''], 'bank_account_name' => ['Account name', 'text', ''], 'bank_account_no' => ['Account number', 'text', ''],
     ]],

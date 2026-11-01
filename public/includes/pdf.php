@@ -78,7 +78,7 @@ function certificatePdf(array $m): string
     $pdf->SetFont('Helvetica', 'B', 26);
     $pdf->SetTextColor(...$green);
     $pdf->SetXY(14, 91);
-    $pdf->Cell(269, 12, pdfText(memberName($m)), 0, 1, 'C');
+    $pdf->Cell(269, 12, pdfText(certificateName($m)), 0, 1, 'C');
     $pdf->SetDrawColor(...$amber);
     $pdf->SetLineWidth(0.4);
     $pdf->Line(78, 105, 219, 105);

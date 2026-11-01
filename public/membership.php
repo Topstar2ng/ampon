@@ -96,11 +96,11 @@ echo page_hero([
       <div class="step"><h3>Apply online</h3><p>Choose your category and complete the registration form on the member portal.</p></div>
       <div class="step"><h3>Committee review</h3><p>The Membership Committee reviews your qualifications and supporting documents.</p></div>
       <div class="step"><h3>NEC approval</h3><p>Your admission is approved by the National Executive Committee.</p></div>
-      <div class="step"><h3>Get certified</h3><p>Pay your dues and apply for your membership certificate through the portal.</p></div>
+      <div class="step"><h3>Get certified</h3><p>Request your membership certificate through the portal: a printed hard copy plus a soft copy to download.</p></div>
     </div>
     <div class="btn-row btn-row--center mt-l reveal">
       <a class="btn btn--green btn--lg" href="<?= e(PORTAL_URL) ?>/register.php">Start your application<?= icon('arrow-right', 'icon icon--sm') ?></a>
-      <a class="btn btn--outline btn--lg" href="<?= e(PORTAL_URL) ?>/applycertificate.html">Apply for certificate</a>
+      <a class="btn btn--outline btn--lg" href="/portal/certificate-request">Apply for certificate</a>
     </div>
   </div>
 </section>

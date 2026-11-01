@@ -28,9 +28,15 @@ function paystackTestMode(): bool
 function newPaymentReference(string $type): string
 {
     do {
-        $ref = 'AMP-' . ($type === 'dues' ? 'DUE' : 'DON') . '-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+        $ref = 'AMP-' . (['dues' => 'DUE', 'cert' => 'CRT'][$type] ?? 'DON') . '-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
     } while (dbValue("SELECT COUNT(*) FROM am_payments WHERE reference = ?", [$ref]));
     return $ref;
+}
+
+/** Short description of what a payment was for, e.g. "Dues 2026", "Certificate", "Donation". */
+function paymentLabel(array $p): string
+{
+    return match ($p['type']) { 'dues' => 'Dues ' . (int)$p['dues_year'], 'cert' => 'Certificate', default => 'Donation' };
 }
 
 /** Creates a payment row and returns it. */
@@ -76,7 +82,7 @@ function paystackInitialize(array $payment): ?string
             'payment_id' => (int)$payment['id'],
             'type'       => $payment['type'],
             'custom_fields' => [
-                ['display_name' => 'Purpose', 'variable_name' => 'purpose', 'value' => $payment['type'] === 'dues' ? 'Membership dues ' . $payment['dues_year'] : (string)$payment['purpose']],
+                ['display_name' => 'Purpose', 'variable_name' => 'purpose', 'value' => $payment['type'] === 'dues' ? 'Membership dues ' . $payment['dues_year'] : ($payment['type'] === 'cert' ? 'Membership certificate' : (string)$payment['purpose'])],
             ],
         ],
     ]);
@@ -108,18 +114,30 @@ function markPaymentPaid(array $payment, string $gatewayRef = '', string $channe
     $payment = dbOne("SELECT * FROM am_payments WHERE id = ?", [(int)$payment['id']]);
     logActivity($adminId ? 'admin' : 'system', $adminId, $adminId ? (string)($_SESSION['admin_name'] ?? 'Admin') : 'Paystack', 'payment.paid', 'payment', (int)$payment['id'], $payment['reference'] . ' ' . money($payment['amount']));
 
-    $what = $payment['type'] === 'dues' ? 'membership dues for ' . $payment['dues_year'] : 'donation' . ($payment['purpose'] ? ' (' . $payment['purpose'] . ')' : '');
+    if ($payment['type'] === 'cert') certPaymentReceived($payment);
+
+    $what = match ($payment['type']) {
+        'dues'  => 'membership dues for ' . $payment['dues_year'],
+        'cert'  => 'membership certificate (hard and soft copy)',
+        default => 'donation' . ($payment['purpose'] ? ' (' . $payment['purpose'] . ')' : ''),
+    };
+    $afterText = match ($payment['type']) {
+        'dues'  => '<p>Thank you for keeping your membership active. You can request or download your membership certificate in the member portal.</p>',
+        'cert'  => '<p>The secretariat will now print your certificate. We’ll email you when it is issued: the soft copy can then be downloaded from the member portal, and the hard copy will be delivered to the address you gave.</p>',
+        default => '<p>Your generosity helps AMPON advance weather and climate science for a safer, greener Nigeria.</p>',
+    };
+    $toPortal = in_array($payment['type'], ['dues', 'cert'], true);
     if ($payment['email']) {
         sendHtmlMail($payment['email'], 'Payment received — thank you', emailLayout(
             'Thank you' . ($payment['name'] ? ', ' . e(strtok($payment['name'], ' ')) : '') . '!',
             '<p>We have received your payment of <strong>' . e(money($payment['amount'])) . '</strong> for your ' . e($what) . '.</p>
              <table style="font-size:14px;color:#3A4A57"><tr><td style="padding:2px 16px 2px 0">Reference</td><td><strong>' . e($payment['reference']) . '</strong></td></tr>
              <tr><td style="padding:2px 16px 2px 0">Date</td><td>' . e(niceDate($payment['paid_at'], 'j M Y, g:ia')) . '</td></tr></table>'
-             . ($payment['type'] === 'dues' ? '<p>Your membership certificate is available in the member portal.</p>' : '<p>Your generosity helps AMPON advance weather and climate science for a safer, greener Nigeria.</p>'),
-            $payment['type'] === 'dues' ? 'Open the member portal' : '', $payment['type'] === 'dues' ? url('/portal') : ''
+             . $afterText,
+            $toPortal ? 'Open the member portal' : '', $toPortal ? url('/portal') : ''
         ));
     }
-    notifyAdmin('Payment received: ' . money($payment['amount']) . ' (' . ($payment['type'] === 'dues' ? 'dues' : 'donation') . ')',
+    notifyAdmin('Payment received: ' . money($payment['amount']) . ' (' . strtolower(paymentLabel($payment)) . ')',
         '<p><strong>' . e($payment['name'] ?: $payment['email']) . '</strong> paid <strong>' . e(money($payment['amount'])) . '</strong> for ' . e($what) . '.</p><p>Reference: ' . e($payment['reference']) . '</p>',
-        'View payments', url('/admin/payments.php'));
+        $payment['type'] === 'cert' ? 'View certificate requests' : 'View payments', url($payment['type'] === 'cert' ? '/admin/certificates.php?status=paid' : '/admin/payments.php'));
 }

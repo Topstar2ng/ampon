@@ -59,7 +59,7 @@ include __DIR__ . '/includes/admin_head.php';
     <h2 class="am-card-title"><i class="fa fa-money"></i> Latest payments <a class="am-right" href="/admin/payments.php">All →</a></h2>
     <?php if ($payments): ?>
       <table class="am-table"><?php foreach ($payments as $p): ?>
-        <tr><td><strong><?= e($p['name'] ?: $p['email']) ?></strong><br><small><?= $p['type'] === 'dues' ? 'Dues ' . (int)$p['dues_year'] : 'Donation' ?> · <?= e($p['reference']) ?></small></td>
+        <tr><td><strong><?= e($p['name'] ?: $p['email']) ?></strong><br><small><?= e(paymentLabel($p)) ?> · <?= e($p['reference']) ?></small></td>
             <td class="num"><?= e(money($p['amount'])) ?><br><span class="am-badge am-badge-<?= e(PAYMENT_STATUSES[$p['status']][1] ?? 'muted') ?>"><?= e(PAYMENT_STATUSES[$p['status']][0] ?? $p['status']) ?></span></td></tr>
       <?php endforeach; ?></table>
     <?php else: ?><p class="am-empty">No payments yet.</p><?php endif; ?>

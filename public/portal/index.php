@@ -9,6 +9,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'resen
     flash('success', 'We’ve sent a new confirmation link to ' . $m['email'] . '.');
     redirect('/portal');
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cert_received' && csrfValid()) {
+    if (dbRun("UPDATE am_certificate_requests SET status = 'delivered', delivered_at = NOW() WHERE member_id = ? AND status = 'issued'", [(int)$m['id']])) {
+        logActivity('member', (int)$m['id'], memberName($m), 'certificate.received', 'member', (int)$m['id']);
+        flash('success', 'Thank you for confirming that your certificate arrived.');
+    }
+    redirect('/portal');
+}
 
 $year     = (int)date('Y');
 $dues     = duesAmount($m['category']);
@@ -17,13 +24,17 @@ $pledged  = (bool)dbValue("SELECT COUNT(*) FROM am_payments WHERE member_id = ? 
 $payments = dbAll("SELECT * FROM am_payments WHERE member_id = ? ORDER BY created_at DESC", [(int)$m['id']]);
 $good     = memberInGoodStanding($m);
 $cat      = MEMBER_CATEGORIES[$m['category']];
+$certReq  = latestCertRequest((int)$m['id']);
+$certPdf  = certificateDownloadable($m);
+$certWhy  = certRequestBlocker($m);
+$certPledged = $certReq && $certReq['status'] === 'unpaid' && $certReq['payment_id'] && dbValue("SELECT COUNT(*) FROM am_payments WHERE id = ? AND status = 'pledged'", [(int)$certReq['payment_id']]);
 
 $steps = [
     ['Application submitted', true],
     ['Email confirmed', $m['status'] !== 'unverified'],
     ['Approved by the committee', in_array($m['status'], ['approved', 'suspended'], true)],
     ["$year dues settled", $m['status'] === 'approved' && $paidThis],
-    ['Certificate available', $good],
+    ['Certificate issued', $certReq && in_array($certReq['status'], ['issued', 'delivered'], true)],
 ];
 
 portalTop('Welcome, ' . ($m['category'] === 'corporate' ? ($m['org_name'] ?: $m['first_name']) : $m['first_name']), 'dashboard', $m);
@@ -98,13 +109,36 @@ portalTop('Welcome, ' . ($m['category'] === 'corporate' ? ($m['org_name'] ?: $m[
     <?php endif; ?>
   </div>
 
-  <div class="form-card">
+  <div class="form-card" id="certificate">
     <h2 class="card-heading">Membership certificate</h2>
-    <?php if ($good): ?>
-      <p class="mt-s">Your certificate is valid until <strong><?= e(niceDate(certificateValidUntil($m), 'j F Y')) ?></strong>. Anyone can confirm it at <a href="/verify">ampon.org/verify</a> with the code printed on it.</p>
-      <div class="btn-row mt-m"><a class="btn btn--green" href="/portal/certificate" target="_blank"><?= icon('file', 'icon icon--sm') ?>Download certificate (PDF)</a></div>
+    <?php if (!$certReq || $certReq['status'] === 'unpaid'): ?>
+      <?php if ($certPledged): ?>
+        <p class="pill pill--amber mt-s">Bank transfer reported — awaiting confirmation</p>
+        <p class="muted small mt-s">Once the secretariat confirms your payment, your certificate goes to print.</p>
+        <div class="btn-row mt-m"><a class="btn btn--outline" href="/portal/certificate-request">View or pay online instead</a></div>
+      <?php elseif ($certWhy): ?>
+        <p class="mt-s muted"><?= e($certWhy) ?></p>
+      <?php elseif (certFee() <= 0): ?>
+        <p class="mt-s muted">Certificate requests will open soon.</p>
+      <?php else: ?>
+        <p class="mt-s">Request your membership certificate: a printed hard copy delivered to you, plus a soft copy to download. Fee: <strong><?= e(money(certFee())) ?></strong><?= certChargePercent() > 0 ? ' (plus a processing charge when paying online)' : '' ?>.</p>
+        <div class="btn-row mt-m"><a class="btn btn--green" href="/portal/certificate-request"><?= icon('award', 'icon icon--sm') ?><?= $certReq ? 'Complete your request' : 'Request my certificate' ?></a></div>
+      <?php endif; ?>
+    <?php elseif ($certReq['status'] === 'paid'): ?>
+      <p class="mt-s"><span class="pill"><?= icon('check', 'icon icon--xs') ?>Paid</span> Your certificate is being printed. We’ll email you when it is issued.</p>
     <?php else: ?>
-      <p class="mt-s muted">Your certificate becomes available once your <?= $year ?> dues are confirmed.</p>
+      <?php if ($certPdf): ?>
+        <p class="mt-s">Your certificate is valid until <strong><?= e(niceDate(certificateValidUntil($m), 'j F Y')) ?></strong>. Anyone can confirm it at <a href="/verify">ampon.org/verify</a> with the code printed on it.</p>
+        <div class="btn-row mt-m"><a class="btn btn--green" href="/portal/certificate" target="_blank"><?= icon('file', 'icon icon--sm') ?>Download soft copy (PDF)</a></div>
+      <?php else: ?>
+        <p class="mt-s muted">Your certificate has been issued. The soft copy can be downloaded once your <?= $year ?> dues are settled.</p>
+      <?php endif; ?>
+      <?php if ($certReq['status'] === 'issued' && !$certReq['legacy']): ?>
+        <form method="post" class="mt-m"><?= csrfField() ?><p class="muted small">Hard copy<?= $certReq['delivery_address'] ? ' on its way to ' . e($certReq['delivery_address']) : ' on its way' ?>.</p>
+          <button class="btn btn--outline btn--sm mt-s" name="action" value="cert_received"><?= icon('check', 'icon icon--sm') ?>I’ve received my hard copy</button></form>
+      <?php elseif ($certReq['status'] === 'delivered'): ?>
+        <p class="muted small mt-s">Hard copy received <?= e(niceDate($certReq['delivered_at'])) ?>.</p>
+      <?php endif; ?>
     <?php endif; ?>
   </div>
 </div>
@@ -115,7 +149,7 @@ portalTop('Welcome, ' . ($m['category'] === 'corporate' ? ($m['org_name'] ?: $m[
   <?php if ($payments): ?>
     <div class="table-wrap mt-s"><table class="data-table">
       <thead><tr><th>Date</th><th>For</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead>
-      <tbody><?php foreach ($payments as $p): ?><tr><td><?= e(niceDate($p['paid_at'] ?: $p['created_at'])) ?></td><td><?= $p['type'] === 'dues' ? 'Dues ' . (int)$p['dues_year'] : 'Donation' ?></td><td><?= e(money($p['amount'])) ?></td><td><?= e(PAYMENT_STATUSES[$p['status']][0] ?? $p['status']) ?></td><td><code><?= e($p['reference']) ?></code></td></tr><?php endforeach; ?></tbody>
+      <tbody><?php foreach ($payments as $p): ?><tr><td><?= e(niceDate($p['paid_at'] ?: $p['created_at'])) ?></td><td><?= e(paymentLabel($p)) ?></td><td><?= e(money($p['amount'])) ?></td><td><?= e(PAYMENT_STATUSES[$p['status']][0] ?? $p['status']) ?></td><td><code><?= e($p['reference']) ?></code></td></tr><?php endforeach; ?></tbody>
     </table></div>
   <?php else: ?><p class="muted mt-s">No payments yet.</p><?php endif; ?>
 </div>
