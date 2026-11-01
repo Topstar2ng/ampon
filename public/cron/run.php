@@ -1,6 +1,7 @@
 <?php
 // Scheduled jobs. cPanel → Cron Jobs, every 5 minutes:
 //   */5 * * * * /usr/local/bin/php /home/tecsfrzo/ampon.org/cron/run.php ampon.org >/dev/null 2>&1
+// - sends email copies of messages to members, 40 per run
 // - continues any newsletter that is still sending
 // - re-checks recent unfinished Paystack checkouts
 // - removes visitor IP addresses older than Settings → analytics_ip_days
@@ -11,6 +12,8 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 if (!empty($argv[1])) define('CLI_HOST', $argv[1]);
 require dirname(__DIR__) . '/includes/functions.php';
 if (!dbReady()) exit(1);
+
+sendMessageEmailBatch(40);   // email copies of messages to members
 
 foreach (dbAll("SELECT id FROM am_newsletters WHERE status = 'sending'") as $n) {
     $deadline = time() + 200;

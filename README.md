@@ -142,6 +142,15 @@ Built on the same architecture and conventions as the techdavez.com admin.
 7. **Optional two-step verification** (Portal → Security & 2FA): members scan a QR code with Google Authenticator, Microsoft Authenticator or Authy, get 8 recovery codes, and can trust a browser for 30 days. Members are emailed when it is turned on or off. Every way into an account (password, reset link, email confirmation) asks for the code when it is on. If a member loses their phone, an admin can reset it from the member's record.
 8. Members can update their details, change their password and reset a forgotten one. Members imported from the old portal activate their account with "Forgot your password?".
 
+### Features carried over from the old portal (added 2026-11-01)
+
+- **Elections** (Admin → Elections, Portal → Elections): National, Zonal or BOT elections with positions, an application window and a voting window; the stage follows the dates. Members apply with a manifesto, admins clear or decline them (members are emailed), members vote once per position on a secret ballot (who voted is stored apart from the ballots), and results are published when admins choose, with CSV export. Rules in Settings → Elections (defaults as on the old portal: only professional members with this year's dues contest; certified members with dues for this year or last vote).
+- **Messages to members** (Admin → Messages to members, Portal → Messages): send to all approved members, one category or one member; messages land in the portal inbox with an unread count, an optional email copy goes out via cron (40 per run), and members can reply.
+- **Member articles** (Portal → My articles): members submit articles with an optional cover image and PDF; they wait in Admin → News as "Awaiting review"; editors publish or return them with a note, and the author is emailed.
+- **Comments and star ratings** on news posts: members' comments appear at once, visitors' comments wait in Admin → Comments; admins can reply as AMPON. One rating per member or browser. Switch off in Settings → Community.
+- **"Prove you are human"** sum on the registration form, alongside the existing spam protection.
+- **Dues dashboard** on Admin → Payments: revenue for the last 12 months by type, and this year's dues collected against expected.
+
 ## 10. Payments (Paystack)
 
 1. AMPON creates a Paystack account (paystack.com) in the Association's name and completes verification.

@@ -26,6 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (strlen((string)($_POST['password'] ?? '')) < 8) $errors[] = 'Choose a password of at least 8 characters.';
     elseif (($_POST['password'] ?? '') !== ($_POST['password2'] ?? '')) $errors[] = 'The passwords don’t match.';
     if (empty($_POST['consent'])) $errors[] = 'Please confirm the declaration.';
+    if (!human_check_valid('register')) $errors[] = 'Please answer the “prove you are human” question correctly.';
 
     $employer = ($v['employer'] ?? '') === '__other' ? ($v['employer_other'] ?? '') : ($v['employer'] ?? '');
     $institution = ($v['institution'] ?? '') === '__other' ? ($v['institution_other'] ?? '') : ($v['institution'] ?? '');
@@ -178,6 +179,7 @@ portalTop('Apply for membership', '', null, 'Join Nigeria’s community of meteo
     </div>
   </fieldset>
 
+  <?= human_check_field('register') ?>
   <label class="consent"><input type="checkbox" name="consent" value="1"<?= !empty($v['consent']) ? ' checked' : '' ?>> <span>I confirm that the information is correct, and I agree to abide by the <a href="/constitution" target="_blank">AMPON Constitution</a> and the <a href="/privacy" target="_blank">privacy policy</a>.</span></label>
   <div class="form-foot"><p>Already registered? <a href="/portal/login">Sign in</a></p><button class="btn btn--green btn--lg" type="submit">Submit application<?= icon('arrow-right', 'icon icon--sm') ?></button></div>
 </form>

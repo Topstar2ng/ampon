@@ -11,6 +11,8 @@ require_once __DIR__ . '/content.php';
 require_once __DIR__ . '/members.php';
 require_once __DIR__ . '/payments.php';
 require_once __DIR__ . '/certificates.php';
+require_once __DIR__ . '/elections.php';
+require_once __DIR__ . '/community.php';
 require_once __DIR__ . '/newsletter.php';
 
 /** HTML-escape. */
@@ -182,6 +184,23 @@ function form_token_valid(string $form): bool
     [$ts, $sig] = array_pad(explode('.', (string)($_POST['token'] ?? ''), 2), 2, '');
     $age = time() - (int)$ts;
     return ctype_digit($ts) && hash_equals(hash_hmac('sha256', $form . '|' . $ts, form_secret()), $sig) && $age >= 3 && $age <= 172800;
+}
+
+/** "Prove you are human" sum (as on the old portal). The numbers travel signed, so they can't be swapped. */
+function human_check_field(string $form): string
+{
+    [$a, $b] = [random_int(2, 9), random_int(1, 9)];
+    $q = "$a|$b|" . hash_hmac('sha256', "$form|$a|$b", form_secret());
+    return '<div class="field human-check"><label for="hc-' . e($form) . '">Prove you are human: what is ' . $a . ' + ' . $b . '?</label>'
+        . '<input id="hc-' . e($form) . '" name="human_answer" inputmode="numeric" autocomplete="off" required maxlength="3" style="max-width:120px">'
+        . '<input type="hidden" name="human_q" value="' . e($q) . '"></div>';
+}
+
+function human_check_valid(string $form): bool
+{
+    [$a, $b, $sig] = array_pad(explode('|', (string)($_POST['human_q'] ?? ''), 3), 3, '');
+    return ctype_digit($a) && ctype_digit($b) && hash_equals(hash_hmac('sha256', "$form|$a|$b", form_secret()), $sig)
+        && trim((string)($_POST['human_answer'] ?? '')) === (string)((int)$a + (int)$b);
 }
 
 /** True when name-type fields look like bot spam: links, markup, money or casino/crypto bait, or absurd length. */

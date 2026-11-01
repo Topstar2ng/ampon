@@ -25,6 +25,17 @@ const SETTINGS_GROUPS = [
         'cert_charge_percent' => ['Processing charge (%)', 'number', 'Added on top of the fee for Paystack payments. Bank transfers pay the fee only.'],
         'cert_require_dues' => ['Require this year’s dues to be paid first', 'check', 'Members must settle the current year’s dues before requesting, and to download the soft copy.'],
     ]],
+    'elections' => ['Elections', 'fa-check-square-o', [
+        'election_contest_professional_only' => ['Only professional members can contest', 'check', ''],
+        'election_contest_requires_dues' => ['Contestants must have paid this year’s dues', 'check', ''],
+        'election_vote_requires_certificate' => ['Voters must hold their membership certificate', 'check', 'As on the old portal: only certified members vote.'],
+        'election_vote_requires_dues' => ['Voters must have paid dues for this year or last year', 'check', ''],
+    ]],
+    'community' => ['Community', 'fa-comments-o', [
+        'comments_enabled' => ['Allow comments on news posts', 'check', 'Members’ comments appear at once; visitors’ comments wait in Admin → Comments.'],
+        'ratings_enabled' => ['Show star ratings on news posts', 'check', ''],
+        'member_articles_enabled' => ['Let members submit articles from the portal', 'check', 'Submissions wait in Admin → News for an editor to publish.'],
+    ]],
     'bank' => ['Bank account (shown on Donate and in the portal)', 'fa-university', [
         'bank_name' => ['Bank', 'text', ''], 'bank_account_name' => ['Account name', 'text', ''], 'bank_account_no' => ['Account number', 'text', ''],
     ]],

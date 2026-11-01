@@ -15,7 +15,13 @@ function portalTop(string $title, string $active = '', ?array $member = null, st
         . ($intro ? '<p class="portal-intro">' . e($intro) . '</p>' : '') . '</div></section>';
     echo '<section class="section section--tight"><div class="container' . ($member ? ' portal-shell' : ' container--narrow') . '">';
     if ($member) {
-        $items = ['dashboard' => ['/portal', 'Dashboard', 'target'], 'profile' => ['/portal/profile', 'My details', 'users'], 'security' => ['/portal/security', 'Security & 2FA', 'shield'], 'password' => ['/portal/password', 'Password', 'eye'], 'logout' => ['/portal/logout', 'Sign out', 'login']];
+        $unread = unreadMemberMessages((int)$member['id']);
+        $items = ['dashboard' => ['/portal', 'Dashboard', 'target'], 'messages' => ['/portal/messages', 'Messages' . ($unread ? " ($unread)" : ''), 'mail']];
+        if ($member['status'] === 'approved') {
+            $items['elections'] = ['/portal/elections', 'Elections', 'scale'];
+            if (memberArticlesEnabled()) $items['articles'] = ['/portal/articles', 'My articles', 'book'];
+        }
+        $items += ['profile' => ['/portal/profile', 'My details', 'users'], 'security' => ['/portal/security', 'Security & 2FA', 'shield'], 'password' => ['/portal/password', 'Password', 'eye'], 'logout' => ['/portal/logout', 'Sign out', 'login']];
         echo '<nav class="portal-nav" aria-label="Member portal"><div class="portal-nav__who"><strong>' . e(memberPlainName($member)) . '</strong><span>' . e($member['membership_no'] ?: categoryLabel($member['category']) . ' applicant') . '</span></div><ul>';
         foreach ($items as $k => [$href, $label, $ic]) echo '<li><a href="' . $href . '"' . ($k === $active ? ' aria-current="page"' : '') . '>' . icon($ic, 'icon icon--sm') . e($label) . '</a></li>';
         echo '</ul></nav><div class="portal-main">';

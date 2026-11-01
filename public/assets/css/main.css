@@ -858,3 +858,14 @@ form.is-busy button[type="submit"] { opacity: .6; pointer-events: none; }
 .qr-setup { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; }
 .qr-box { padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; width: 206px; height: 206px; }
 .totp-key { font-size: 1.05rem; letter-spacing: .08em; background: var(--green-50); padding: 6px 10px; border-radius: 8px; word-break: break-all; }
+
+/* Article ratings and comments */
+.rating { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.rating__star { background: none; border: 0; padding: 2px; font-size: 1.6rem; line-height: 1; color: #C9D2DA; cursor: pointer; }
+.rating__star.is-on { color: var(--amber-500, #F5A524); }
+.rating:hover .rating__star { color: var(--amber-500, #F5A524); }
+.rating .rating__star:hover ~ .rating__star { color: #C9D2DA; }
+.rating__star:focus-visible { outline: 2px solid var(--green-600); border-radius: 4px; }
+.comment { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.comment--reply { margin-left: 22px; background: var(--green-50); }
+.comment__who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

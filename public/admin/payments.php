@@ -71,6 +71,19 @@ $years = array_column(dbAll("SELECT DISTINCT YEAR(created_at) y FROM am_payments
 $base = ['type' => $type, 'status' => $status, 'method' => $method, 'q' => $q, 'year' => $year ?: ''];
 $qs = fn(array $o) => '?' . http_build_query(array_filter(array_merge($base, $o), fn($v) => $v !== '' && $v !== null));
 
+// Revenue over the last 12 months (by type) and this year's dues position, as on the old dues dashboard
+$months = [];
+for ($k = 11; $k >= 0; $k--) $months[date('Y-m', strtotime("first day of -$k month"))] = ['dues' => 0.0, 'cert' => 0.0, 'donation' => 0.0];
+foreach (dbAll("SELECT DATE_FORMAT(paid_at, '%Y-%m') ym, type, SUM(amount) amt FROM am_payments WHERE status = 'paid' AND paid_at >= ? GROUP BY ym, type", [array_key_first($months) . '-01']) as $r) {
+    if (isset($months[$r['ym']][$r['type']])) $months[$r['ym']][$r['type']] = (float)$r['amt'];
+}
+$monthMax = max(1, max(array_map('array_sum', $months)));
+$yr = (int)date('Y');
+$duesRows = dbAll("SELECT m.category, COUNT(*) n, SUM(EXISTS (SELECT 1 FROM am_payments x WHERE x.member_id = m.id AND x.type = 'dues' AND x.status = 'paid' AND x.dues_year = ?)) paid FROM am_members m WHERE m.status = 'approved' GROUP BY m.category", [$yr]);
+$duesExpected = $duesPaidN = $duesMembers = 0;
+foreach ($duesRows as $r) { $duesExpected += (int)$r['n'] * duesAmount($r['category']); $duesPaidN += (int)$r['paid']; $duesMembers += (int)$r['n']; }
+$duesCollected = (float)dbValue("SELECT COALESCE(SUM(amount), 0) FROM am_payments WHERE type = 'dues' AND status = 'paid' AND dues_year = ?", [$yr]);
+
 $adminPageTitle = 'Payments';
 $adminActive = 'payments';
 include __DIR__ . '/includes/admin_head.php';
@@ -82,6 +95,28 @@ include __DIR__ . '/includes/admin_head.php';
   <a href="<?= $qs(['type' => 'dues', 'page' => null]) ?>" class="<?= $type === 'dues' ? 'active' : '' ?>">Membership dues</a>
   <a href="<?= $qs(['type' => 'cert', 'page' => null]) ?>" class="<?= $type === 'cert' ? 'active' : '' ?>">Certificates</a>
   <a href="<?= $qs(['type' => 'donation', 'page' => null]) ?>" class="<?= $type === 'donation' ? 'active' : '' ?>">Donations</a>
+</div>
+
+<div class="am-grid am-grid-2">
+  <div class="am-card">
+    <h2 class="am-card-title"><i class="fa fa-line-chart"></i> Revenue — last 12 months</h2>
+    <div class="am-bars">
+      <?php foreach ($months as $ym => $t): $mSum = array_sum($t); ?><div class="am-bar" style="height:<?= max(1, round($mSum / $monthMax * 100)) ?>%;display:flex;flex-direction:column-reverse;background:none">
+        <?php foreach (['dues' => '#178A55', 'cert' => '#F5A524', 'donation' => '#38A3D9'] as $k => $col): if ($t[$k] > 0): ?><i style="display:block;background:<?= $col ?>;height:<?= round($t[$k] / max(1, $mSum) * 100) ?>%"></i><?php endif; endforeach; ?>
+        <span><?= e(date('M Y', strtotime("$ym-01"))) ?>: <?= e(money($mSum)) ?> (dues <?= e(money($t['dues'])) ?>, certificates <?= e(money($t['cert'])) ?>, donations <?= e(money($t['donation'])) ?>)</span></div><?php endforeach; ?>
+    </div>
+    <div class="am-bar-axis"><span><?= e(date('M Y', strtotime(array_key_first($months) . '-01'))) ?></span><span><i style="display:inline-block;width:10px;height:10px;background:#178A55"></i> Dues <i style="display:inline-block;width:10px;height:10px;background:#F5A524;margin-left:8px"></i> Certificates <i style="display:inline-block;width:10px;height:10px;background:#38A3D9;margin-left:8px"></i> Donations</span><span>This month</span></div>
+  </div>
+  <div class="am-card">
+    <h2 class="am-card-title"><i class="fa fa-id-card-o"></i> <?= $yr ?> dues</h2>
+    <table class="am-table">
+      <tr><td>Approved members</td><td class="num"><?= number_format($duesMembers) ?></td></tr>
+      <tr><td>Paid <?= $yr ?> dues</td><td class="num"><strong><?= number_format($duesPaidN) ?></strong> <small class="am-muted">(<?= $duesMembers ? round($duesPaidN / $duesMembers * 100) : 0 ?>%)</small></td></tr>
+      <tr><td>Not yet paid</td><td class="num"><a href="/admin/members.php?status=approved&amp;dues=unpaid"><?= number_format($duesMembers - $duesPaidN) ?></a></td></tr>
+      <tr><td>Collected</td><td class="num"><strong><?= e(money($duesCollected)) ?></strong></td></tr>
+      <tr><td>Expected at current rates</td><td class="num"><?= e(money($duesExpected)) ?></td></tr>
+    </table>
+  </div>
 </div>
 
 <div class="am-stats">

@@ -4,7 +4,44 @@ require __DIR__ . '/includes/functions.php';
 
 $post = getPostBySlug((string)($_GET['slug'] ?? ''));
 if (!$post) { http_response_code(404); require __DIR__ . '/404.php'; exit; }
-dbRun("UPDATE am_posts SET views = views + 1 WHERE id = ?", [(int)$post['id']]);
+$pid = (int)$post['id'];
+
+// Comments (members appear at once; visitors' comments are moderated) and star ratings
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $back = postUrl($post);
+    $action = (string)($_POST['action'] ?? '');
+    if ($action === 'rate' && ratingsEnabled()) {
+        $stars = (int)($_POST['rating'] ?? 0);
+        if ($stars >= 1 && $stars <= 5 && form_token_valid('rate') && !rateLimited('post_rate', 30, 60)) {
+            dbRun("INSERT INTO am_post_ratings (post_id, voter, rating) VALUES (?,?,?) ON DUPLICATE KEY UPDATE rating = VALUES(rating)", [$pid, ratingVoterKey(), $stars]);
+        }
+        redirect($back . '?rated=1#rating');
+    }
+    if ($action === 'comment' && commentsEnabled()) {
+        $member = currentMember();
+        $name   = $member ? memberPlainName($member) : mb_substr(trim((string)($_POST['name'] ?? '')), 0, 120);
+        $email  = $member ? $member['email'] : strtolower(trim((string)($_POST['email'] ?? '')));
+        $body   = mb_substr(trim((string)($_POST['comment'] ?? '')), 0, 3000);
+        $parent = (int)($_POST['parent_id'] ?? 0);
+        if ($parent && !dbValue("SELECT COUNT(*) FROM am_post_comments WHERE id = ? AND post_id = ? AND parent_id IS NULL AND status = 'approved'", [$parent, $pid])) $parent = 0;
+        $ok = form_token_valid('comment') && !rateLimited('post_comment', 5, 30) && $name !== '' && mb_strlen($body) >= 3
+              && filter_var($email, FILTER_VALIDATE_EMAIL) && !looks_like_spam($name);
+        if ($ok) {
+            $approved = $member && $member['status'] === 'approved';
+            $cid = (int)dbRun("INSERT INTO am_post_comments (post_id, parent_id, member_id, name, email, body, status, ip_address) VALUES (?,?,?,?,?,?,?,?)",
+                [$pid, $parent ?: null, $member['id'] ?? null, $name, $email, $body, $approved ? 'approved' : 'pending', clientIp()]);
+            if (!$approved) notifyAdmin('New comment to approve on “' . $post['title'] . '”', '<p><strong>' . e($name) . '</strong> wrote:</p><p>' . nl2br(e($body)) . '</p>', 'Moderate comments', url('/admin/comments.php'));
+            if (!empty($_POST['subscribe']) && !$member) newsletterSubscribe($email, $name, 'comment');
+            redirect($back . '?commented=' . ($approved ? 'live' : 'pending') . '#comments');
+        }
+        redirect($back . '?commented=error#comment-form');
+    }
+    redirect($back);
+}
+dbRun("UPDATE am_posts SET views = views + 1 WHERE id = ?", [$pid]);
+$comments = commentsEnabled() ? postComments($pid) : [];
+$rating   = ratingsEnabled() ? postRating($pid) : ['avg' => 0, 'n' => 0];
+$viewer   = currentMember();
 $related = dbAll("SELECT * FROM am_posts WHERE status = 'published' AND published_at <= NOW() AND id <> ? ORDER BY (category = ?) DESC, published_at DESC LIMIT 3", [(int)$post['id'], $post['category']]);
 $url = abs_url(postUrl($post));
 
@@ -37,6 +74,14 @@ require __DIR__ . '/includes/header.php';
     <div class="container container--narrow">
       <?php if ($post['excerpt']): ?><p class="lead"><?= e($post['excerpt']) ?></p><?php endif; ?>
       <div class="prose mt-m"><?= cleanHtml((string)$post['body']) ?></div>
+      <?php if (!empty($post['document'])): ?><p class="mt-m"><a class="btn btn--outline" href="<?= e($post['document']) ?>" target="_blank" rel="noopener"><?= icon('file', 'icon icon--sm') ?>Download the full document (PDF)</a></p><?php endif; ?>
+      <?php if (ratingsEnabled()): ?>
+        <form method="post" class="rating mt-l" id="rating"><?= form_guard('rate') ?><input type="hidden" name="action" value="rate">
+          <span class="muted small">Rate this article:</span>
+          <?php for ($i = 1; $i <= 5; $i++): ?><button class="rating__star<?= $i <= round($rating['avg']) ? ' is-on' : '' ?>" name="rating" value="<?= $i ?>" aria-label="<?= $i ?> star<?= $i > 1 ? 's' : '' ?>">★</button><?php endfor; ?>
+          <span class="muted small"><?= $rating['n'] ? e(number_format($rating['avg'], 1)) . ' from ' . $rating['n'] . ' rating' . ($rating['n'] > 1 ? 's' : '') : 'No ratings yet' ?><?= isset($_GET['rated']) ? ' · Thanks for rating!' : '' ?></span>
+        </form>
+      <?php endif; ?>
       <div class="share mt-l">
         <span class="muted small">Share:</span>
         <a href="https://x.com/intent/post?<?= e(http_build_query(['text' => $post['title'], 'url' => $url])) ?>" target="_blank" rel="noopener" aria-label="Share on X"><?= icon('x') ?></a>
@@ -45,6 +90,39 @@ require __DIR__ . '/includes/header.php';
       </div>
     </div>
   </section>
+  <?php if (commentsEnabled()): ?>
+  <section class="section section--tight" id="comments">
+    <div class="container container--narrow">
+      <h2>Comments <span class="muted">(<?= array_sum(array_map(fn($c) => 1 + count($c['replies']), $comments)) ?>)</span></h2>
+      <?php if (($_GET['commented'] ?? '') === 'pending'): ?><div class="form-status is-ok mt-s" role="status">Thank you — your comment will appear once a moderator approves it.</div><?php endif; ?>
+      <?php if (($_GET['commented'] ?? '') === 'live'): ?><div class="form-status is-ok mt-s" role="status">Thank you — your comment is posted.</div><?php endif; ?>
+      <?php if (($_GET['commented'] ?? '') === 'error'): ?><div class="form-status is-error mt-s" role="status">Your comment couldn’t be posted. Please fill in every field and try again.</div><?php endif; ?>
+      <?php foreach ($comments as $c): ?>
+        <div class="comment mt-m">
+          <p class="comment__who"><strong><?= e($c['name']) ?></strong><?= $c['member_id'] ? ' <span class="pill">Member</span>' : '' ?><?= $c['admin_id'] ? ' <span class="pill">AMPON</span>' : '' ?> <span class="muted small"><?= e(niceDate($c['created_at'], 'j M Y')) ?></span></p>
+          <p class="mt-s"><?= nl2br(e($c['body'])) ?></p>
+          <?php foreach ($c['replies'] as $r): ?>
+            <div class="comment comment--reply mt-s"><p class="comment__who"><strong><?= e($r['name']) ?></strong><?= $r['admin_id'] ? ' <span class="pill">AMPON</span>' : ($r['member_id'] ? ' <span class="pill">Member</span>' : '') ?> <span class="muted small"><?= e(niceDate($r['created_at'], 'j M Y')) ?></span></p><p class="mt-s"><?= nl2br(e($r['body'])) ?></p></div>
+          <?php endforeach; ?>
+          <details class="mt-s"><summary class="small">Reply</summary>
+            <form method="post" class="mt-s"><?= form_guard('comment') ?><input type="hidden" name="action" value="comment"><input type="hidden" name="parent_id" value="<?= (int)$c['id'] ?>">
+              <?php if (!$viewer): ?><div class="form-grid form-grid--2"><div class="field"><label>Name</label><input name="name" required maxlength="120"></div><div class="field"><label>Email <span class="opt">(not shown)</span></label><input type="email" name="email" required></div></div><?php endif; ?>
+              <div class="field mt-s"><label>Your reply</label><textarea name="comment" rows="3" required maxlength="3000"></textarea></div>
+              <button class="btn btn--outline btn--sm mt-s">Post reply</button>
+            </form></details>
+        </div>
+      <?php endforeach; ?>
+      <form method="post" class="form-card mt-m" id="comment-form"><?= form_guard('comment') ?><input type="hidden" name="action" value="comment">
+        <h3>Leave a comment</h3>
+        <?php if ($viewer): ?><p class="muted small mt-s">Commenting as <?= e(memberPlainName($viewer)) ?>.</p>
+        <?php else: ?><div class="form-grid form-grid--2 mt-s"><div class="field"><label for="c-name">Name</label><input id="c-name" name="name" required maxlength="120"></div><div class="field"><label for="c-email">Email <span class="opt">(not shown)</span></label><input id="c-email" type="email" name="email" required></div></div><?php endif; ?>
+        <div class="field mt-s"><label for="c-body">Comment</label><textarea id="c-body" name="comment" rows="4" required maxlength="3000"></textarea></div>
+        <?php if (!$viewer): ?><label class="consent mt-s"><input type="checkbox" name="subscribe" value="1"> <span>Send me the AMPON newsletter</span></label><p class="muted small mt-s">Comments from visitors appear after moderation. <a href="/portal/login">Members can sign in</a> to post straight away.</p><?php endif; ?>
+        <button class="btn btn--green mt-s">Post comment</button>
+      </form>
+    </div>
+  </section>
+  <?php endif; ?>
 </article>
 <?php if ($related): ?>
 <section class="section section--tint">

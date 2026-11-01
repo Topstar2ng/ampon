@@ -3,12 +3,16 @@
 $adminPageTitle = $adminPageTitle ?? 'Admin';
 $adminActive    = $adminActive ?? '';
 
-$badge = ['members' => 0, 'inbox' => 0, 'payments' => 0, 'certificates' => 0];
+$badge = ['members' => 0, 'inbox' => 0, 'payments' => 0, 'certificates' => 0, 'elections' => 0, 'messages' => 0, 'news' => 0, 'comments' => 0];
 if (dbReady()) {
     $badge['members']  = (int)dbValue("SELECT COUNT(*) FROM am_members WHERE status = 'pending'");
     $badge['inbox']    = (int)dbValue("SELECT COUNT(*) FROM am_messages WHERE status = 'new'");
     $badge['payments'] = (int)dbValue("SELECT COUNT(*) FROM am_payments WHERE status = 'pledged'");
     $badge['certificates'] = (int)dbValue("SELECT COUNT(*) FROM am_certificate_requests WHERE status = 'paid'");
+    $badge['elections'] = (int)dbValue("SELECT COUNT(*) FROM am_election_candidates WHERE status = 'pending'");
+    $badge['messages']  = (int)dbValue("SELECT COUNT(*) FROM am_member_message_replies WHERE admin_id IS NULL AND read_at IS NULL");
+    $badge['news']      = (int)dbValue("SELECT COUNT(*) FROM am_posts WHERE status = 'review'");
+    $badge['comments']  = (int)dbValue("SELECT COUNT(*) FROM am_post_comments WHERE status = 'pending'");
 }
 
 function amNav(string $icon, string $label, string $href, string $key, string $active, int $badge = 0): void
@@ -53,9 +57,12 @@ function amNav(string $icon, string $label, string $href, string $key, string $a
     <?php amNav('fa-certificate', 'Certificates', '/admin/certificates.php', 'certificates', $adminActive, $badge['certificates']); ?>
     <?php amNav('fa-money', 'Payments', '/admin/payments.php', 'payments', $adminActive, $badge['payments']); ?>
     <?php amNav('fa-inbox', 'Inbox', '/admin/inbox.php', 'inbox', $adminActive, $badge['inbox']); ?>
+    <?php amNav('fa-envelope-o', 'Messages to members', '/admin/messages.php', 'messages', $adminActive, $badge['messages']); ?>
+    <?php amNav('fa-check-square-o', 'Elections', '/admin/elections.php', 'elections', $adminActive, $badge['elections']); ?>
 
     <div class="am-nav-section">Website</div>
-    <?php amNav('fa-newspaper-o', 'News', '/admin/news.php', 'news', $adminActive); ?>
+    <?php amNav('fa-newspaper-o', 'News', '/admin/news.php', 'news', $adminActive, $badge['news']); ?>
+    <?php amNav('fa-comments-o', 'Comments', '/admin/comments.php', 'comments', $adminActive, $badge['comments']); ?>
     <?php amNav('fa-calendar', 'Events', '/admin/events.php', 'events', $adminActive); ?>
     <?php amNav('fa-users', 'Leadership', '/admin/leaders.php', 'leaders', $adminActive); ?>
     <?php amNav('fa-handshake-o', 'Affiliations', '/admin/affiliations.php', 'affiliations', $adminActive); ?>
