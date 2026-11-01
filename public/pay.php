@@ -73,7 +73,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') redirect('/donate');
 // ---------------------------------------------------------------- Online donation
 if ($action === 'donate') {
     $back = '/donate#give';
-    $err = function (string $msg) use ($back): never { redirect('/donate?' . http_build_query(['form' => 'give', 'status' => 'error', 'msg' => $msg]) . '#give-online'); };
+    $err = function (string $msg) use ($back): void { redirect('/donate?' . http_build_query(['form' => 'give', 'status' => 'error', 'msg' => $msg]) . '#give-online'); };
     if (!form_token_valid('give')) $err('Your session expired. Please try again.');
     if (rateLimited('pay_donate', 10, 30)) $err('Too many attempts. Please wait a few minutes.');
     $name   = mb_substr(trim((string)($_POST['name'] ?? '')), 0, 160);

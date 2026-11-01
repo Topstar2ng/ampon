@@ -33,7 +33,7 @@ const FORMS = [
 
 $wantsJson = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 
-function respond(bool $ok, string $message, string $form = '', string $redirect = '/'): never
+function respond(bool $ok, string $message, string $form = '', string $redirect = '/'): void
 {
     global $wantsJson;
     if ($wantsJson) {

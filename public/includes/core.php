@@ -16,13 +16,13 @@ function clientIp(): string
 
 function url(string $path = '/'): string { return abs_url($path); }
 
-function redirect(string $to, int $code = 302): never
+function redirect(string $to, int $code = 302): void
 {
     header('Location: ' . $to, true, $code);
     exit;
 }
 
-function jsonReply(bool $ok, string $message, array $extra = []): never
+function jsonReply(bool $ok, string $message, array $extra = []): void
 {
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['ok' => $ok, 'success' => $ok, 'message' => $message] + $extra);
@@ -169,7 +169,7 @@ function uploadPrivate(array $file, string $subdir, array $allow = ['image/jpeg'
 }
 
 /** Streams a private file to an authorised viewer. */
-function sendPrivateFile(?string $rel): never
+function sendPrivateFile(?string $rel): void
 {
     $path = $rel ? realpath(DATA_DIR . '/private/' . $rel) : false;
     $root = realpath(DATA_DIR . '/private');

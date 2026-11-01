@@ -4,3 +4,4 @@ source-photos/
 public/includes/config.local.php
 public/uploads/*
 !public/uploads/.htaccess
+backups/

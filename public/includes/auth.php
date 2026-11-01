@@ -71,7 +71,7 @@ function isAdminLoggedIn(): bool
     return true;
 }
 
-function adminForbidden(): never
+function adminForbidden(): void
 {
     http_response_code(403);
     if (str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/ajax/')) jsonReply(false, 'You do not have access to this section.');
@@ -218,7 +218,7 @@ const MEMBER_TRUST_COOKIE = 'am_member_trust';
  * The only way a member becomes signed in after proving their identity (password, reset link, email link).
  * When the member has two-step verification on, it asks for the code first.
  */
-function beginMemberLogin(array $m, string $next = '/portal'): never
+function beginMemberLogin(array $m, string $next = '/portal'): void
 {
     if (!empty($m['totp_enabled']) && !isTrustedMemberDevice((int)$m['id'])) {
         startSecureSession();
