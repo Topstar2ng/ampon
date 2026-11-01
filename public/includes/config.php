@@ -48,7 +48,7 @@ define('ADS_ENABLED', IS_PRODUCTION);
 define('GOOGLE_SITE_VERIFICATION', '');
 
 // Bump when CSS/JS change so browsers fetch the new files.
-define('ASSET_VERSION', '1.1.2');
+define('ASSET_VERSION', '1.1.3');
 
 // ---------------------------------------------------------------- Organisation
 const ORG = [
