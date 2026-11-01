@@ -57,6 +57,7 @@
           <li><a href="/portal/login">Member sign in</a></li>
           <li><a href="/portal/register">Apply for membership</a></li>
           <li><a href="/portal">Dues &amp; certificates</a></li>
+          <li><a href="/certificate">Request a certificate</a></li>
           <li><a href="/verify">Verify a certificate</a></li>
           <li><a href="/news">News</a></li>
         </ul>

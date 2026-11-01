@@ -18,6 +18,7 @@ function portalTop(string $title, string $active = '', ?array $member = null, st
         $unread = unreadMemberMessages((int)$member['id']);
         $items = ['dashboard' => ['/portal', 'Dashboard', 'target'], 'messages' => ['/portal/messages', 'Messages' . ($unread ? " ($unread)" : ''), 'mail']];
         if ($member['status'] === 'approved') {
+            $items['certificate'] = [latestCertRequest((int)$member['id']) ? '/portal#certificate' : '/portal/certificate-request', 'My certificate', 'award'];
             $items['elections'] = ['/portal/elections', 'Elections', 'scale'];
             if (memberArticlesEnabled()) $items['articles'] = ['/portal/articles', 'My articles', 'book'];
         }

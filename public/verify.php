@@ -33,7 +33,7 @@ echo page_hero([
     <form class="form-card" method="get" action="/verify">
       <div class="field"><label for="v-code">Verification code or membership number</label>
         <input id="v-code" name="code" value="<?= e($q) ?>" placeholder="e.g. 7K4D9B2X6Q or AMPON/MMPN/2026/0001" required autocomplete="off" style="text-transform:uppercase"></div>
-      <div class="form-foot"><p>Both are printed on the certificate.</p><button class="btn btn--green btn--lg" type="submit"><?= icon('shield', 'icon icon--sm') ?>Verify</button></div>
+      <div class="form-foot"><p>Both are printed on the certificate. Members: <a href="/certificate">request your certificate</a>.</p><button class="btn btn--green btn--lg" type="submit"><?= icon('shield', 'icon icon--sm') ?>Verify</button></div>
     </form>
 
     <?php if ($limited): ?>

@@ -13,6 +13,7 @@ $pages = [
     '/events'         => ['events.php', '0.7', 'weekly'],
     '/news'           => ['news.php', '0.8', 'daily'],
     '/verify'         => ['verify.php', '0.4', 'yearly'],
+    '/certificate'    => ['certificate.php', '0.5', 'yearly'],
     '/portal/register'=> ['portal/register.php', '0.6', 'monthly'],
     '/contact'        => ['contact.php', '0.6', 'yearly'],
     '/constitution'   => ['constitution.php', '0.5', 'yearly'],

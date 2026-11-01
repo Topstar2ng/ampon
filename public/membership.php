@@ -100,7 +100,7 @@ echo page_hero([
     </div>
     <div class="btn-row btn-row--center mt-l reveal">
       <a class="btn btn--green btn--lg" href="<?= e(PORTAL_URL) ?>/register.php">Start your application<?= icon('arrow-right', 'icon icon--sm') ?></a>
-      <a class="btn btn--outline btn--lg" href="/portal/certificate-request">Apply for certificate</a>
+      <a class="btn btn--outline btn--lg" href="/certificate">Request your certificate</a>
     </div>
   </div>
 </section>
