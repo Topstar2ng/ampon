@@ -204,6 +204,8 @@ In Admin → Settings → Email set SMTP host `127.0.0.1`, port `1026`, security
 
 1. **Back up** the current ampon.org files and database.
 2. **Export the old portal's members** (name, email, phone, category, membership number, state, employer…) to CSV. Import them in Admin → Members → Import, ticking "email an activation link" when ready.
+**Done 2026-11-01:** site live on ampon.org; old portal data imported with `tools/import-old-portal.php` (416 members, 637 subscribers); old files moved to `~/backups/ampon.org-old-site-20261101/` on the server; old database `tecsfrzo_ampon_db` left untouched.
+
 3. **Create the production database** and `includes/config.local.php` on the ampon.org server (Tecspectra hosting, SSH alias `tecspectra`, docroot `~/ampon.org`); deploy with `./deploy.sh production`. Each production deploy first backs up the live files and database to `~/backups/` on that server (last 5 kept). The account runs PHP 8.0 for every site and per-domain PHP is disabled, so the code must stay PHP 8.0 compatible (no `never`, enums, `readonly`, etc.).
 4. **Remove the old portal files** (`signin.php`, `register.php`, `applycertificate.html`, `blog.php`, `forms/`, old `assets/vendor/`) once the import is checked; the new `.htaccess` redirects their URLs.
 5. **Settings:** notification email, SMTP, dues, Paystack live keys and webhook, figures. Invite AMPON's admins with suitable roles and require 2FA.

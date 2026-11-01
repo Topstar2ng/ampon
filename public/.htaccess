@@ -27,6 +27,13 @@ ErrorDocument 404 /404.php
   RewriteRule ^register\.php$ /portal/register [L,R=301]
   RewriteRule ^applycertificate\.html$ /portal [L,R=301]
   RewriteRule ^blog\.php$ /news [L,R=301]
+  RewriteRule ^blog-single\.php$ /news [L,R=301]
+  RewriteRule ^team\.php$ /about#leadership [L,R=301,NE]
+  RewriteRule ^members(\.php|/.*)?$ /portal [L,R=301]
+  RewriteRule ^(apply_certificate|activate)\.php$ /portal [L,R=301]
+  RewriteRule ^(passwordrecovery|resetpassword)\.php$ /portal/forgot [L,R=301]
+  RewriteRule ^vcertificate\.html$ /verify [L,R=301]
+  RewriteRule ^privacy-policy/?$ /privacy [L,R=301]
 
   # Public pages are served without ".php" (member-portal .php pages are left untouched)
   RewriteCond %{THE_REQUEST} \s/(about|climate-action|programmes|membership|partner|donate|events|news|verify|contact|constitution|privacy|credits)\.php[\s?] [NC]
