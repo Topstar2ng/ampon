@@ -1,10 +1,10 @@
 <?php
 // Scheduled jobs. cPanel → Cron Jobs, every 5 minutes:
-//   */5 * * * * /usr/local/bin/php /home/techkyff/ampon.techdavez.com/cron/run.php ampon.techdavez.com >/dev/null 2>&1
-// (on production use the ampon.org document root and host)
+//   */5 * * * * /usr/local/bin/php /home/tecsfrzo/ampon.org/cron/run.php ampon.org >/dev/null 2>&1
 // - continues any newsletter that is still sending
 // - re-checks recent unfinished Paystack checkouts
 // - removes visitor IP addresses older than Settings → analytics_ip_days
+// - deletes sign-ups whose email was never verified after 14 days (mostly bots), with their uploads
 // - tidies expired tokens and old rate-limit rows
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -27,6 +27,13 @@ if (paystackEnabled()) {
 
 $ipDays = max(1, (int)getSetting('analytics_ip_days', '90'));
 dbRun("UPDATE am_analytics SET ip_address = NULL WHERE ip_address IS NOT NULL AND created_at < NOW() - INTERVAL ? DAY", [$ipDays]);
+foreach (dbAll("SELECT id, photo, document FROM am_members WHERE status = 'unverified' AND source = 'website' AND created_at < NOW() - INTERVAL 14 DAY LIMIT 50") as $m) {
+    foreach ([$m['photo'], $m['document']] as $rel) {
+        $path = $rel ? realpath(DATA_DIR . '/private/' . $rel) : false;
+        if ($path && str_starts_with($path, realpath(DATA_DIR . '/private') . '/')) @unlink($path);
+    }
+    dbRun("DELETE FROM am_members WHERE id = ? AND status = 'unverified'", [(int)$m['id']]);
+}
 dbRun("DELETE FROM am_rate_limits WHERE created_at < NOW() - INTERVAL 2 DAY");
 dbRun("DELETE FROM am_login_attempts WHERE created_at < NOW() - INTERVAL 1 DAY");
 dbRun("DELETE FROM am_admin_trusted_devices WHERE expires_at < NOW()");

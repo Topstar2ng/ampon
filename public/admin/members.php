@@ -34,6 +34,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'appro
     redirect('/admin/members.php?' . http_build_query(array_filter(['status' => $status, 'category' => $category, 'state' => $state, 'q' => $q, 'dues' => $dues])));
 }
 
+// Bulk delete of unapproved applications (spam sign-ups); approved members are never touched here
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
+    if (!adminCan('users')) { flash('error', 'Only a super admin can delete members.'); redirect('/admin/members.php'); }
+    $n = 0;
+    foreach (array_map('intval', (array)($_POST['ids'] ?? [])) as $id) {
+        $m = dbOne("SELECT * FROM am_members WHERE id = ? AND status IN ('pending','unverified')", [$id]);
+        if (!$m) continue;
+        dbRun("DELETE FROM am_members WHERE id = ?", [$id]);
+        dbRun("UPDATE am_payments SET member_id = NULL WHERE member_id = ?", [$id]);
+        logAdmin('member.deleted', 'member', $id, memberName($m) . ' ' . $m['email'] . ' (bulk)');
+        $n++;
+    }
+    flash('success', "$n application(s) deleted.");
+    redirect('/admin/members.php?' . http_build_query(array_filter(['status' => $status, 'category' => $category, 'state' => $state, 'q' => $q, 'dues' => $dues])));
+}
+
 // CSV export of the current filter
 if (($_GET['export'] ?? '') === 'csv') {
     logAdmin('members.export', null, null, $where ?: 'all');
@@ -101,6 +117,7 @@ include __DIR__ . '/includes/admin_head.php';
     <?php if (!$rows): ?><p class="am-empty">No members match these filters.</p><?php endif; ?>
     <div class="am-filters" style="margin-top:14px">
       <button class="am-btn am-btn-primary am-btn-sm" name="action" value="approve" data-confirm="Approve the selected applications and email each member their number?"><i class="fa fa-check"></i> Approve selected</button>
+      <?php if (adminCan('users')): ?><button class="am-btn am-btn-danger am-btn-sm" name="action" value="delete" data-confirm="Permanently delete the selected applications? Use this for spam sign-ups."><i class="fa fa-trash"></i> Delete selected</button><?php endif; ?>
       <span class="am-muted" style="margin-left:auto"><?= number_format($total) ?> member(s)</span>
       <?php if ($total > $per): ?>
         <?php if ($page > 1): ?><a class="am-btn am-btn-outline am-btn-sm" href="<?= $qs(['page' => $page - 1]) ?>">← Previous</a><?php endif; ?>

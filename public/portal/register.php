@@ -14,8 +14,9 @@ $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $cat = $v['category'];
     $individual = $cat !== 'corporate';
-    if (!csrfValid() || !empty($_POST['website_hp'])) $errors[] = 'Your session expired. Please try again.';
+    if (!csrfValid() || !empty($_POST['website_hp']) || !form_token_valid('register')) $errors[] = 'Your session expired. Please try again.';
     elseif (rateLimited('register', 5, 60)) $errors[] = 'Too many applications from this connection. Please try again later.';
+    elseif (looks_like_spam($v['surname'] ?? '', $v['first_name'] ?? '', $v['title'] ?? '', $v['employer'] ?? '', $v['employer_other'] ?? '', $v['job_title'] ?? '', $v['org_name'] ?? '')) $errors[] = 'Please enter your real name and details, without links.';
     $email = strtolower($v['email'] ?? '');
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Enter a valid email address.';
     elseif (dbValue("SELECT COUNT(*) FROM am_members WHERE email = ?", [$email])) $errors[] = 'An account with this email already exists. <a href="/portal/login">Sign in</a> or <a href="/portal/forgot">reset your password</a>.';
@@ -100,6 +101,7 @@ portalTop('Apply for membership', '', null, 'Join Nigeria’s community of meteo
 <form class="form-card" method="post" enctype="multipart/form-data" data-register>
   <?= csrfField() ?>
   <div class="hp" aria-hidden="true"><label>Leave empty<input name="website_hp" tabindex="-1" autocomplete="off"></label></div>
+  <input type="hidden" name="token" value="<?= e(form_token('register')) ?>">
 
   <fieldset class="reg-step">
     <legend>1. Membership category</legend>

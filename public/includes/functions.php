@@ -183,6 +183,16 @@ function form_token_valid(string $form): bool
     return ctype_digit($ts) && hash_equals(hash_hmac('sha256', $form . '|' . $ts, form_secret()), $sig) && $age >= 3 && $age <= 172800;
 }
 
+/** True when name-type fields look like bot spam: links, markup, money or casino/crypto bait, or absurd length. */
+function looks_like_spam(string ...$fields): bool
+{
+    foreach ($fields as $f) {
+        if ($f === '') continue;
+        if (mb_strlen($f) > 80 || preg_match('~https?:|www\.|\.(ru|xyz|top|store|click|info)\b|[<>$]|\b(bitcoin|crypto|casino|bonus|earnings|viagra|loan)\b~i', $f)) return true;
+    }
+    return false;
+}
+
 /** Status banner for a form after a non-JS submit (redirected back with ?status=). */
 function form_status(string $form): string
 {
