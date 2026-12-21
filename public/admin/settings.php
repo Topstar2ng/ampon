@@ -107,7 +107,7 @@ include __DIR__ . '/includes/admin_head.php';
           <?php if ($type === 'textarea'): ?><textarea class="am-textarea" id="s-<?= $key ?>" name="<?= $key ?>"><?= e($val) ?></textarea>
           <?php elseif (str_starts_with($type, 'select:')): ?><select class="am-select" id="s-<?= $key ?>" name="<?= $key ?>"><?php foreach (explode(',', substr($type, 7)) as $o): ?><option<?= $o === $val ? ' selected' : '' ?>><?= e($o) ?></option><?php endforeach; ?></select>
           <?php elseif ($type === 'secret'): ?><input class="am-input" id="s-<?= $key ?>" type="password" name="<?= $key ?>" autocomplete="new-password" placeholder="<?= $val !== '' ? '•••••••• saved (ends ' . e(substr($val, -4)) . ')' : 'Not set' ?>">
-          <?php else: ?><input class="am-input" id="s-<?= $key ?>" type="<?= $type === 'number' ? 'text' : $type ?>"<?= $type === 'number' ? ' inputmode="decimal"' : '' ?> name="<?= $key ?>" value="<?= e($type === 'number' && $val !== '' ? rtrim(rtrim($val, '0'), '.') : $val) ?>"><?php endif; ?>
+          <?php else: ?><input class="am-input" id="s-<?= $key ?>" type="<?= $type === 'number' ? 'text' : $type ?>"<?= $type === 'number' ? ' inputmode="decimal"' : '' ?> name="<?= $key ?>" value="<?= e($type === 'number' && str_contains($val, '.') ? rtrim(rtrim($val, '0'), '.') : $val) ?>"><?php endif; ?>
         <?php endif; ?>
         <?php if ($hint): ?><small><?= e($hint) ?></small><?php endif; ?>
       </div>
