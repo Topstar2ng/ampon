@@ -54,26 +54,83 @@ function nextMembershipNumber(string $category): string
 
 function duesAmount(string $category): float { return (float)getSetting('dues_' . $category, '0'); }
 
-/** Year => paid amount for a member. */
+/** Years a member has paid dues for (year => true). */
 function duesPaidYears(int $memberId): array
 {
     $out = [];
-    foreach (dbAll("SELECT dues_year, SUM(amount) amt FROM am_payments WHERE member_id = ? AND type = 'dues' AND status = 'paid' GROUP BY dues_year", [$memberId]) as $r) {
-        $out[(int)$r['dues_year']] = (float)$r['amt'];
-    }
+    foreach (dbAll("SELECT year FROM am_dues_years WHERE member_id = ?", [$memberId]) as $r) $out[(int)$r['year']] = true;
     return $out;
 }
 
+/** Years a dues payment covers, oldest first. */
+function duesPaymentYears(array $p): array
+{
+    $ys = array_values(array_filter(array_map('intval', explode(',', (string)($p['dues_years'] ?? '')))));
+    if (!$ys && !empty($p['dues_year'])) $ys = [(int)$p['dues_year']];
+    sort($ys);
+    return $ys;
+}
+
+/** "2026", "2024–2026" or "2023, 2025". */
+function duesYearsLabel(array $years): string
+{
+    if (!$years) return '';
+    sort($years);
+    $first = reset($years); $last = end($years);
+    if (count($years) > 1 && $last - $first === count($years) - 1) return "{$first}–{$last}";
+    return implode(', ', $years);
+}
+
+/** "count dues from" floor in Settings (0 = none). */
+function duesStartFloor(): int { return (int)getSetting('dues_start_year', '0'); }
+
+/** First year a member owes dues: their registration year, but not before the Settings floor. Keep in step with duesOutstandingSql(). */
+function duesStartYear(array $m): int
+{
+    $now = (int)date('Y');
+    $reg = (int)substr((string)($m['created_at'] ?? ''), 0, 4);
+    if ($reg < 1990 || $reg > $now) $reg = $now;
+    return min($now, max($reg, duesStartFloor()));
+}
+
+/** Unpaid dues years from the start year up to this year, oldest first. Empty when the category pays no dues. */
+function duesOutstandingYears(array $m): array
+{
+    if (duesAmount($m['category']) <= 0) return [];
+    $paid = duesPaidYears((int)$m['id']);
+    return array_values(array_filter(range(duesStartYear($m), (int)date('Y')), fn($y) => !isset($paid[$y])));
+}
+
+function duesOutstandingTotal(array $m): float
+{
+    return count(duesOutstandingYears($m)) * duesAmount($m['category']);
+}
+
+function duesUpToDate(array $m): bool { return !duesOutstandingYears($m); }
+
+/** Whether a given year is settled (years before the member's start year are not owed). */
 function duesPaidFor(array $m, int $year): bool
 {
-    if (duesAmount($m['category']) <= 0) return true;   // dues not configured = not required
+    if (duesAmount($m['category']) <= 0 || $year < duesStartYear($m)) return true;
     return isset(duesPaidYears((int)$m['id'])[$year]);
 }
 
-/** Members in good standing: approved and dues settled for the current year. */
+/** SQL for the number of unpaid dues years of member alias $a (0 for categories without dues). Mirrors duesOutstandingYears(). */
+function duesOutstandingSql(string $a = 'm'): string
+{
+    $y = (int)date('Y');
+    $floor = duesStartFloor();
+    $priced = array_values(array_filter(array_keys(MEMBER_CATEGORIES), fn($c) => duesAmount($c) > 0));
+    if (!$priced) return '0';
+    $cats = implode(',', array_map(fn($c) => "'" . preg_replace('/[^a-z_]/', '', $c) . "'", $priced));
+    $start = "LEAST($y, GREATEST($floor, IF(YEAR($a.created_at) BETWEEN 1990 AND $y, YEAR($a.created_at), $y)))";
+    return "(CASE WHEN $a.category IN ($cats) THEN ($y - $start + 1) - (SELECT COUNT(*) FROM am_dues_years dy WHERE dy.member_id = $a.id AND dy.year BETWEEN $start AND $y) ELSE 0 END)";
+}
+
+/** Members in good standing: approved, with no outstanding dues years. */
 function memberInGoodStanding(array $m): bool
 {
-    return $m['status'] === 'approved' && duesPaidFor($m, (int)date('Y'));
+    return $m['status'] === 'approved' && duesUpToDate($m);
 }
 
 /** Last day the certificate is valid. */

@@ -56,7 +56,7 @@ if (($_GET['export'] ?? '') === 'csv') {
     fwrite($out, "\xEF\xBB\xBF");
     fputcsv($out, ['Reference', 'Type', 'Name', 'Email', 'Phone', 'Amount (NGN)', 'Purpose / dues year', 'Method', 'Channel', 'Status', 'Paid at', 'Created', 'Gateway ref', 'Notes']);
     foreach (dbAll("SELECT * FROM am_payments $where ORDER BY created_at DESC", $p) as $r) {
-        fputcsv($out, [$r['reference'], $r['type'], $r['name'], $r['email'], $r['phone'], $r['amount'], $r['type'] === 'dues' ? $r['dues_year'] : ($r['type'] === 'cert' ? 'Membership certificate' : $r['purpose']), $r['method'], $r['channel'], $r['status'], $r['paid_at'], $r['created_at'], $r['gateway_ref'], $r['notes']]);
+        fputcsv($out, [$r['reference'], $r['type'], $r['name'], $r['email'], $r['phone'], $r['amount'], $r['type'] === 'dues' ? duesYearsLabel(duesPaymentYears($r)) : ($r['type'] === 'cert' ? 'Membership certificate' : $r['purpose']), $r['method'], $r['channel'], $r['status'], $r['paid_at'], $r['created_at'], $r['gateway_ref'], $r['notes']]);
     }
     exit;
 }
@@ -79,10 +79,11 @@ foreach (dbAll("SELECT DATE_FORMAT(paid_at, '%Y-%m') ym, type, SUM(amount) amt F
 }
 $monthMax = max(1, max(array_map('array_sum', $months)));
 $yr = (int)date('Y');
-$duesRows = dbAll("SELECT m.category, COUNT(*) n, SUM(EXISTS (SELECT 1 FROM am_payments x WHERE x.member_id = m.id AND x.type = 'dues' AND x.status = 'paid' AND x.dues_year = ?)) paid FROM am_members m WHERE m.status = 'approved' GROUP BY m.category", [$yr]);
-$duesExpected = $duesPaidN = $duesMembers = 0;
-foreach ($duesRows as $r) { $duesExpected += (int)$r['n'] * duesAmount($r['category']); $duesPaidN += (int)$r['paid']; $duesMembers += (int)$r['n']; }
-$duesCollected = (float)dbValue("SELECT COALESCE(SUM(amount), 0) FROM am_payments WHERE type = 'dues' AND status = 'paid' AND dues_year = ?", [$yr]);
+$owedSql  = duesOutstandingSql('m');
+$duesRows = dbAll("SELECT m.category, COUNT(*) n, SUM($owedSql = 0) uptodate, SUM($owedSql) years_owed FROM am_members m WHERE m.status = 'approved' GROUP BY m.category");
+$duesOutstanding = 0.0; $duesUpToDateN = $duesMembers = 0;
+foreach ($duesRows as $r) { $duesOutstanding += (int)$r['years_owed'] * duesAmount($r['category']); $duesUpToDateN += (int)$r['uptodate']; $duesMembers += (int)$r['n']; }
+$duesCollected = (float)dbValue("SELECT COALESCE(SUM(amount), 0) FROM am_payments WHERE type = 'dues' AND status = 'paid' AND YEAR(paid_at) = ?", [$yr]);
 
 $adminPageTitle = 'Payments';
 $adminActive = 'payments';
@@ -108,13 +109,14 @@ include __DIR__ . '/includes/admin_head.php';
     <div class="am-bar-axis"><span><?= e(date('M Y', strtotime(array_key_first($months) . '-01'))) ?></span><span><i style="display:inline-block;width:10px;height:10px;background:#178A55"></i> Dues <i style="display:inline-block;width:10px;height:10px;background:#F5A524;margin-left:8px"></i> Certificates <i style="display:inline-block;width:10px;height:10px;background:#38A3D9;margin-left:8px"></i> Donations</span><span>This month</span></div>
   </div>
   <div class="am-card">
-    <h2 class="am-card-title"><i class="fa fa-id-card-o"></i> <?= $yr ?> dues</h2>
+    <h2 class="am-card-title"><i class="fa fa-id-card-o"></i> Dues position</h2>
     <table class="am-table">
       <tr><td>Approved members</td><td class="num"><?= number_format($duesMembers) ?></td></tr>
-      <tr><td>Paid <?= $yr ?> dues</td><td class="num"><strong><?= number_format($duesPaidN) ?></strong> <small class="am-muted">(<?= $duesMembers ? round($duesPaidN / $duesMembers * 100) : 0 ?>%)</small></td></tr>
-      <tr><td>Not yet paid</td><td class="num"><a href="/admin/members.php?status=approved&amp;dues=unpaid"><?= number_format($duesMembers - $duesPaidN) ?></a></td></tr>
-      <tr><td>Collected</td><td class="num"><strong><?= e(money($duesCollected)) ?></strong></td></tr>
-      <tr><td>Expected at current rates</td><td class="num"><?= e(money($duesExpected)) ?></td></tr>
+      <tr><td>Paid up to <?= $yr ?></td><td class="num"><a href="/admin/members.php?status=approved&amp;dues=paid"><strong><?= number_format($duesUpToDateN) ?></strong></a> <small class="am-muted">(<?= $duesMembers ? round($duesUpToDateN / $duesMembers * 100) : 0 ?>%)</small></td></tr>
+      <tr><td>Owing one or more years</td><td class="num"><a href="/admin/members.php?status=approved&amp;dues=unpaid"><?= number_format($duesMembers - $duesUpToDateN) ?></a></td></tr>
+      <tr><td>Dues collected in <?= $yr ?></td><td class="num"><strong><?= e(money($duesCollected)) ?></strong></td></tr>
+      <tr><td>Total outstanding (all years, current rates)</td><td class="num"><?= e(money($duesOutstanding)) ?></td></tr>
+      <tr><td colspan="2"><small class="am-muted">Dues are owed from each member’s registration year, but not before <?= duesStartFloor() ?: 'any limit' ?> (<a href="/admin/settings.php#dues">Settings</a>).</small></td></tr>
     </table>
   </div>
 </div>

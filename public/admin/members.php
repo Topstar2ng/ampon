@@ -18,9 +18,9 @@ if ($q !== '') {
     $w[] = '(m.surname LIKE ? OR m.first_name LIKE ? OR m.email LIKE ? OR m.membership_no LIKE ? OR m.phone LIKE ? OR m.employer LIKE ? OR m.org_name LIKE ?)';
     array_push($p, ...array_fill(0, 7, "%$q%"));
 }
-$paidSql = "EXISTS (SELECT 1 FROM am_payments x WHERE x.member_id = m.id AND x.type = 'dues' AND x.status = 'paid' AND x.dues_year = $year)";
-if ($dues === 'paid')   $w[] = $paidSql;
-if ($dues === 'unpaid') $w[] = "NOT $paidSql";
+$owedSql = duesOutstandingSql('m');
+if ($dues === 'paid')   $w[] = "$owedSql = 0";
+if ($dues === 'unpaid') $w[] = "$owedSql > 0";
 $where = $w ? 'WHERE ' . implode(' AND ', $w) : '';
 
 // Bulk approve
@@ -57,9 +57,9 @@ if (($_GET['export'] ?? '') === 'csv') {
     header('Content-Disposition: attachment; filename="ampon-members-' . date('Ymd') . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Membership no', 'Category', 'Status', 'Title', 'Surname', 'First/other names', 'Organisation', 'Email', 'Phone', 'State', 'Employer', 'Certificate class', 'Post-training centre', 'Institution', "Dues $year", 'Approved', 'Registered']);
-    foreach (dbAll("SELECT m.*, $paidSql AS paid FROM am_members m $where ORDER BY m.surname, m.first_name", $p) as $m) {
-        fputcsv($out, [$m['membership_no'], categoryLabel($m['category']), statusLabel($m['status']), $m['title'], $m['surname'], $m['first_name'], $m['org_name'], $m['email'], $m['phone'], $m['state'], $m['employer'], $m['cert_class'], $m['post_training_centre'], $m['institution'], $m['paid'] ? 'Paid' : 'Unpaid', $m['approved_at'], $m['created_at']]);
+    fputcsv($out, ['Membership no', 'Category', 'Status', 'Title', 'Surname', 'First/other names', 'Organisation', 'Email', 'Phone', 'State', 'Employer', 'Certificate class', 'Post-training centre', 'Institution', "Dues years owed (to $year)", 'Dues owed (NGN)', 'Approved', 'Registered']);
+    foreach (dbAll("SELECT m.*, $owedSql AS owed FROM am_members m $where ORDER BY m.surname, m.first_name", $p) as $m) {
+        fputcsv($out, [$m['membership_no'], categoryLabel($m['category']), statusLabel($m['status']), $m['title'], $m['surname'], $m['first_name'], $m['org_name'], $m['email'], $m['phone'], $m['state'], $m['employer'], $m['cert_class'], $m['post_training_centre'], $m['institution'], $m['status'] === 'approved' ? (int)$m['owed'] : '', $m['status'] === 'approved' ? (int)$m['owed'] * duesAmount($m['category']) : '', $m['approved_at'], $m['created_at']]);
     }
     exit;
 }
@@ -68,7 +68,7 @@ $counts = array_column(dbAll("SELECT status, COUNT(*) n FROM am_members GROUP BY
 $total  = (int)dbValue("SELECT COUNT(*) FROM am_members m $where", $p);
 $page   = max(1, (int)($_GET['page'] ?? 1));
 $per    = 30;
-$rows   = dbAll("SELECT m.*, $paidSql AS paid FROM am_members m $where ORDER BY FIELD(m.status, 'pending') DESC, m.created_at DESC LIMIT $per OFFSET " . (($page - 1) * $per), $p);
+$rows   = dbAll("SELECT m.*, $owedSql AS owed FROM am_members m $where ORDER BY FIELD(m.status, 'pending') DESC, m.created_at DESC LIMIT $per OFFSET " . (($page - 1) * $per), $p);
 $qs     = fn(array $over) => '?' . http_build_query(array_filter(array_merge(['status' => $status, 'category' => $category, 'state' => $state, 'q' => $q, 'dues' => $dues], $over), fn($v) => $v !== '' && $v !== null));
 
 $adminPageTitle = 'Members';
@@ -86,7 +86,7 @@ include __DIR__ . '/includes/admin_head.php';
     <input class="am-input" type="search" name="q" value="<?= e($q) ?>" placeholder="Name, email, number, phone, employer…">
     <select class="am-select" name="category" data-autosubmit><option value="">All categories</option><?php foreach (MEMBER_CATEGORIES as $k => $c): ?><option value="<?= $k ?>"<?= $k === $category ? ' selected' : '' ?>><?= e($c['label']) ?></option><?php endforeach; ?></select>
     <select class="am-select" name="state" data-autosubmit><option value="">All states</option><?php foreach (NG_STATES as $s): ?><option<?= $s === $state ? ' selected' : '' ?>><?= e($s) ?></option><?php endforeach; ?></select>
-    <select class="am-select" name="dues" data-autosubmit><option value="">Dues: any</option><option value="paid"<?= $dues === 'paid' ? ' selected' : '' ?>><?= $year ?> paid</option><option value="unpaid"<?= $dues === 'unpaid' ? ' selected' : '' ?>><?= $year ?> unpaid</option></select>
+    <select class="am-select" name="dues" data-autosubmit><option value="">Dues: any</option><option value="paid"<?= $dues === 'paid' ? ' selected' : '' ?>>Up to date</option><option value="unpaid"<?= $dues === 'unpaid' ? ' selected' : '' ?>>Owing</option></select>
     <button class="am-btn am-btn-outline"><i class="fa fa-search"></i> Filter</button>
     <span style="margin-left:auto;display:flex;gap:8px">
       <a class="am-btn am-btn-outline" href="<?= $qs(['export' => 'csv']) ?>"><i class="fa fa-download"></i> Export CSV</a>
@@ -99,7 +99,7 @@ include __DIR__ . '/includes/admin_head.php';
     <?= csrfField() ?>
     <div class="am-table-wrap">
     <table class="am-table">
-      <tr><th style="width:28px"><input type="checkbox" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=this.checked)" aria-label="Select all"></th><th>Member</th><th>Number</th><th>Category</th><th>State · employer</th><th>Status</th><th>Dues <?= $year ?></th><th>Registered</th></tr>
+      <tr><th style="width:28px"><input type="checkbox" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=this.checked)" aria-label="Select all"></th><th>Member</th><th>Number</th><th>Category</th><th>State · employer</th><th>Status</th><th>Dues</th><th>Registered</th></tr>
       <?php foreach ($rows as $m): ?>
         <tr>
           <td><?php if (in_array($m['status'], ['pending', 'unverified'], true)): ?><input class="pick" type="checkbox" name="ids[]" value="<?= (int)$m['id'] ?>" aria-label="Select"><?php endif; ?></td>
@@ -108,7 +108,7 @@ include __DIR__ . '/includes/admin_head.php';
           <td><?= e(categoryLabel($m['category'])) ?></td>
           <td><?= e($m['state'] ?: '—') ?><br><small><?= e($m['category'] === 'student' ? $m['institution'] : ($m['employer'] ?: '')) ?></small></td>
           <td><span class="am-badge am-badge-<?= e(statusTone($m['status'])) ?>"><?= e(statusLabel($m['status'])) ?></span></td>
-          <td><?= $m['status'] !== 'approved' ? '<small class="am-muted">—</small>' : ($m['paid'] || duesAmount($m['category']) <= 0 ? '<span class="am-badge am-badge-success">Paid</span>' : '<span class="am-badge am-badge-warning">Unpaid</span>') ?></td>
+          <td><?= $m['status'] !== 'approved' ? '<small class="am-muted">—</small>' : ((int)$m['owed'] === 0 ? '<span class="am-badge am-badge-success">Up to date</span>' : '<span class="am-badge am-badge-warning" title="' . e(money((int)$m['owed'] * duesAmount($m['category']))) . '">Owes ' . (int)$m['owed'] . ' yr' . ((int)$m['owed'] === 1 ? '' : 's') . '</span>') ?></td>
           <td><small><?= e(niceDate($m['created_at'])) ?></small></td>
         </tr>
       <?php endforeach; ?>

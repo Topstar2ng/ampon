@@ -18,18 +18,19 @@ const SETTINGS_GROUPS = [
     'dues' => ['Membership dues (per year, ₦)', 'fa-id-card-o', [
         'dues_professional' => ['Professional', 'number', ''], 'dues_associate' => ['Associate', 'number', ''],
         'dues_student' => ['Student', 'number', ''], 'dues_corporate' => ['Corporate', 'number', 'Set 0 if a category pays no dues; certificates are then issued on approval.'],
+        'dues_start_year' => ['Count dues from (year)', 'number', 'Dues are owed for every year from the year a member registered up to this year, but never for years before this one. Members who registered earlier start owing from this year.'],
     ]],
     'certificates' => ['Membership certificate requests', 'fa-certificate', [
         'cert_fee' => ['Application fee (₦)', 'number', 'What a member pays to request the certificate (printed hard copy plus soft copy). Set 0 to close requests.'],
         'cert_charge_enabled' => ['Add a processing charge to online payments', 'check', 'Untick to absorb the Paystack charge instead of passing it on.'],
         'cert_charge_percent' => ['Processing charge (%)', 'number', 'Added on top of the fee for Paystack payments. Bank transfers pay the fee only.'],
-        'cert_require_dues' => ['Require this year’s dues to be paid first', 'check', 'Members must settle the current year’s dues before requesting, and to download the soft copy.'],
+        'cert_require_dues' => ['Require dues to be paid up to date first', 'check', 'Members must clear all outstanding dues years before requesting, and to download the soft copy.'],
     ]],
     'elections' => ['Elections', 'fa-check-square-o', [
         'election_contest_professional_only' => ['Only professional members can contest', 'check', ''],
-        'election_contest_requires_dues' => ['Contestants must have paid this year’s dues', 'check', ''],
+        'election_contest_requires_dues' => ['Contestants must have no outstanding dues', 'check', ''],
         'election_vote_requires_certificate' => ['Voters must hold their membership certificate', 'check', 'As on the old portal: only certified members vote.'],
-        'election_vote_requires_dues' => ['Voters must have paid dues for this year or last year', 'check', ''],
+        'election_vote_requires_dues' => ['Voters must have no outstanding dues (this year’s may still be unpaid)', 'check', ''],
     ]],
     'community' => ['Community', 'fa-comments-o', [
         'comments_enabled' => ['Allow comments on news posts', 'check', 'Members’ comments appear at once; visitors’ comments wait in Admin → Comments.'],

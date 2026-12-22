@@ -99,7 +99,7 @@ echo page_hero([
         <li>Pay the application fee<?= $fee > 0 ? ' of <strong>' . e(money($fee)) . '</strong>' . (certChargePercent() > 0 ? ' (plus a processing charge online)' : '') : '' ?> online or by bank transfer.</li>
         <li>We print your certificate, email you when the soft copy is ready to download, and deliver the hard copy.</li>
       </ol>
-      <p class="muted small mt-m">Your membership must be approved first<?= certRequiresDues() ? ', and this year’s dues paid' : '' ?>. Not a member yet? <a href="/portal/register">Apply for membership</a>. Checking someone else’s certificate? <a href="/verify">Verify it here</a>.</p>
+      <p class="muted small mt-m">Your membership must be approved first<?= certRequiresDues() ? ', and your dues paid up to date' : '' ?>. Not a member yet? <a href="/portal/register">Apply for membership</a>. Checking someone else’s certificate? <a href="/verify">Verify it here</a>.</p>
     </div>
   </div>
 </section>

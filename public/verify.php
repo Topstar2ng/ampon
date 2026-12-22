@@ -63,9 +63,9 @@ echo page_hero([
           <dt>Category</dt><dd><?= e(categoryLabel($result['category'])) ?> — <?= e(MEMBER_CATEGORIES[$result['category']]['code']) ?></dd>
           <?php if ($issuedOn): ?><dt>Certificate dated</dt><dd><?= e($issuedOn->format('j F Y')) ?></dd><?php endif; ?>
           <dt>Member since</dt><dd><?= e(niceDate($result['approved_at'], 'F Y')) ?></dd>
-          <dt><?= $current ? 'Membership valid until' : 'Membership status' ?></dt><dd><?= $current ? e(niceDate(certificateValidUntil($result), 'j F Y')) : ($result['status'] === 'suspended' ? 'Suspended' : 'Dues for ' . date('Y') . ' not yet settled') ?></dd>
+          <dt><?= $current ? 'Membership valid until' : 'Membership status' ?></dt><dd><?= $current ? e(niceDate(certificateValidUntil($result), 'j F Y')) : ($result['status'] === 'suspended' ? 'Suspended' : 'Dues not up to date') ?></dd>
         </dl>
-        <p class="mt-s"><small><strong>Genuine</strong> means this certificate number belongs to a registered AMPON member. <strong>Current</strong> means their membership dues for <?= date('Y') ?> are paid.</small></p>
+        <p class="mt-s"><small><strong>Genuine</strong> means this certificate number belongs to a registered AMPON member. <strong>Current</strong> means their membership dues are paid up to <?= date('Y') ?>.</small></p>
       </div>
     <?php endif; ?>
   </div>

@@ -40,11 +40,11 @@ function electionPositions(int $electionId): array
     return dbAll("SELECT * FROM am_election_positions WHERE election_id = ? ORDER BY sort_order, id", [$electionId]);
 }
 
-/** Paid dues for this year (or, with $orLastYear, last year). Members of categories without dues count as paid. */
+/** No outstanding dues years (with $orLastYear, only the current year may still be unpaid). Categories without dues count as paid. */
 function electionDuesOk(array $m, bool $orLastYear = false): bool
 {
-    $y = (int)date('Y');
-    return duesPaidFor($m, $y) || ($orLastYear && duesPaidFor($m, $y - 1));
+    $owed = duesOutstandingYears($m);
+    return !$owed || ($orLastYear && $owed === [(int)date('Y')]);
 }
 
 /** Why the member can't contest, or null. */
@@ -52,7 +52,7 @@ function contestBlocker(array $m): ?string
 {
     if ($m['status'] !== 'approved') return 'Only approved members can contest.';
     if (getSetting('election_contest_professional_only', '1') === '1' && $m['category'] !== 'professional') return 'Only professional members can contest.';
-    if (getSetting('election_contest_requires_dues', '1') === '1' && !electionDuesOk($m)) return 'Please settle your ' . date('Y') . ' dues before applying to contest.';
+    if (getSetting('election_contest_requires_dues', '1') === '1' && !electionDuesOk($m)) return 'Please settle your outstanding dues before applying to contest.';
     return null;
 }
 
@@ -61,7 +61,7 @@ function voteBlocker(array $m): ?string
 {
     if ($m['status'] !== 'approved') return 'Only approved members can vote.';
     if (getSetting('election_vote_requires_certificate', '1') === '1' && !certificateIssued($m)) return 'Voting is open to members who hold their membership certificate.';
-    if (getSetting('election_vote_requires_dues', '1') === '1' && !electionDuesOk($m, true)) return 'Please settle your dues (this year or last) to vote.';
+    if (getSetting('election_vote_requires_dues', '1') === '1' && !electionDuesOk($m, true)) return 'Please settle your outstanding dues (all years before ' . date('Y') . ') to vote.';
     return null;
 }
 

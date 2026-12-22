@@ -40,7 +40,7 @@ function certificateIssued(array $m): bool
 /** Soft copy (PDF) download: approved, certificate issued, and dues settled when Settings require them. */
 function certificateDownloadable(array $m): bool
 {
-    return $m['status'] === 'approved' && certificateIssued($m) && (!certRequiresDues() || duesPaidFor($m, (int)date('Y')));
+    return $m['status'] === 'approved' && certificateIssued($m) && (!certRequiresDues() || duesUpToDate($m));
 }
 
 /** Why the member can't request a certificate right now, or null if they can. */
@@ -49,7 +49,7 @@ function certRequestBlocker(array $m): ?string
     if ($m['status'] !== 'approved') return 'You can request your certificate once your membership is approved.';
     $r = latestCertRequest((int)$m['id']);
     if ($r && $r['status'] !== 'unpaid') return 'You have already requested your certificate.';
-    if (certRequiresDues() && !duesPaidFor($m, (int)date('Y'))) return 'Please settle your ' . date('Y') . ' dues before requesting your certificate.';
+    if (certRequiresDues() && ($owed = duesOutstandingYears($m))) return 'Please settle your outstanding dues (' . duesYearsLabel($owed) . ', ' . money(count($owed) * duesAmount($m['category'])) . ') before requesting your certificate.';
     return null;
 }
 

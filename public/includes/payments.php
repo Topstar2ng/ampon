@@ -36,17 +36,17 @@ function newPaymentReference(string $type): string
 /** Short description of what a payment was for, e.g. "Dues 2026", "Certificate", "Donation". */
 function paymentLabel(array $p): string
 {
-    return match ($p['type']) { 'dues' => 'Dues ' . (int)$p['dues_year'], 'cert' => 'Certificate', default => 'Donation' };
+    return match ($p['type']) { 'dues' => 'Dues ' . duesYearsLabel(duesPaymentYears($p)), 'cert' => 'Certificate', default => 'Donation' };
 }
 
 /** Creates a payment row and returns it. */
 function createPayment(array $p): array
 {
     $ref = newPaymentReference($p['type']);
-    $id = dbRun("INSERT INTO am_payments (reference, type, member_id, name, email, phone, amount, purpose, dues_year, method, status, message, notes, recorded_by, paid_at)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+    $id = dbRun("INSERT INTO am_payments (reference, type, member_id, name, email, phone, amount, purpose, dues_year, dues_years, method, status, message, notes, recorded_by, paid_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
         $ref, $p['type'], $p['member_id'] ?? null, $p['name'] ?? null, $p['email'] ?? null, $p['phone'] ?? null,
-        (float)$p['amount'], $p['purpose'] ?? null, $p['dues_year'] ?? null, $p['method'] ?? 'paystack', $p['status'] ?? 'pending',
+        (float)$p['amount'], $p['purpose'] ?? null, $p['dues_year'] ?? null, $p['dues_years'] ?? null, $p['method'] ?? 'paystack', $p['status'] ?? 'pending',
         $p['message'] ?? null, $p['notes'] ?? null, $p['recorded_by'] ?? null, ($p['status'] ?? '') === 'paid' ? date('Y-m-d H:i:s') : null,
     ]);
     return dbOne("SELECT * FROM am_payments WHERE id = ?", [(int)$id]);
@@ -82,7 +82,7 @@ function paystackInitialize(array $payment): ?string
             'payment_id' => (int)$payment['id'],
             'type'       => $payment['type'],
             'custom_fields' => [
-                ['display_name' => 'Purpose', 'variable_name' => 'purpose', 'value' => $payment['type'] === 'dues' ? 'Membership dues ' . $payment['dues_year'] : ($payment['type'] === 'cert' ? 'Membership certificate' : (string)$payment['purpose'])],
+                ['display_name' => 'Purpose', 'variable_name' => 'purpose', 'value' => $payment['type'] === 'dues' ? 'Membership dues ' . duesYearsLabel(duesPaymentYears($payment)) : ($payment['type'] === 'cert' ? 'Membership certificate' : (string)$payment['purpose'])],
             ],
         ],
     ]);
@@ -115,9 +115,12 @@ function markPaymentPaid(array $payment, string $gatewayRef = '', string $channe
     logActivity($adminId ? 'admin' : 'system', $adminId, $adminId ? (string)($_SESSION['admin_name'] ?? 'Admin') : 'Paystack', 'payment.paid', 'payment', (int)$payment['id'], $payment['reference'] . ' ' . money($payment['amount']));
 
     if ($payment['type'] === 'cert') certPaymentReceived($payment);
+    if ($payment['type'] === 'dues' && $payment['member_id']) {
+        foreach (duesPaymentYears($payment) as $y) dbRun("INSERT IGNORE INTO am_dues_years (member_id, year, payment_id) VALUES (?, ?, ?)", [(int)$payment['member_id'], $y, (int)$payment['id']]);
+    }
 
     $what = match ($payment['type']) {
-        'dues'  => 'membership dues for ' . $payment['dues_year'],
+        'dues'  => 'membership dues for ' . duesYearsLabel(duesPaymentYears($payment)),
         'cert'  => 'membership certificate (hard and soft copy)',
         default => 'donation' . ($payment['purpose'] ? ' (' . $payment['purpose'] . ')' : ''),
     };

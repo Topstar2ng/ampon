@@ -50,7 +50,7 @@ if ($action === 'callback') {
             <dl class="receipt">
               <dt>Reference</dt><dd><?= e($payment['reference']) ?></dd>
               <dt>Amount</dt><dd><?= e(money($payment['amount'])) ?></dd>
-              <dt>For</dt><dd><?= match ($payment['type']) { 'dues' => 'Membership dues ' . (int)$payment['dues_year'], 'cert' => 'Membership certificate', default => e('Donation' . ($payment['purpose'] ? ' — ' . $payment['purpose'] : '')) } ?></dd>
+              <dt>For</dt><dd><?= match ($payment['type']) { 'dues' => 'Membership dues ' . e(duesYearsLabel(duesPaymentYears($payment))), 'cert' => 'Membership certificate', default => e('Donation' . ($payment['purpose'] ? ' — ' . $payment['purpose'] : '')) } ?></dd>
               <dt>Status</dt><dd><?= e(PAYMENT_STATUSES[$status][0] ?? $status) ?></dd>
             </dl>
           <?php endif; ?>
@@ -94,16 +94,21 @@ if ($action === 'donate') {
 // ---------------------------------------------------------------- Dues (members)
 if ($action === 'dues') {
     $m = requireMember();
-    $year = (int)date('Y');
-    $amount = duesAmount($m['category']);
-    if ($m['status'] !== 'approved' || $amount <= 0) { flash('error', 'Dues can be paid once your membership is approved.'); redirect('/portal'); }
-    if (duesPaidFor($m, $year)) { flash('success', "Your $year dues are already paid."); redirect('/portal'); }
-    $base = ['type' => 'dues', 'member_id' => (int)$m['id'], 'name' => memberPlainName($m), 'email' => $m['email'], 'phone' => $m['phone'], 'amount' => $amount, 'dues_year' => $year];
+    $rate = duesAmount($m['category']);
+    if ($m['status'] !== 'approved' || $rate <= 0) { flash('error', 'Dues can be paid once your membership is approved.'); redirect('/portal'); }
+    $owed = duesOutstandingYears($m);
+    if (!$owed) { flash('success', 'Your dues are fully paid. Thank you.'); redirect('/portal'); }
+    // The member chooses how many years to pay; the oldest unpaid years are always cleared first.
+    $years  = array_slice($owed, 0, max(1, min(count($owed), (int)($_POST['years'] ?? count($owed)))));
+    $label  = duesYearsLabel($years);
+    $amount = count($years) * $rate;
+    $base = ['type' => 'dues', 'member_id' => (int)$m['id'], 'name' => memberPlainName($m), 'email' => $m['email'], 'phone' => $m['phone'], 'amount' => $amount,
+             'dues_year' => max($years), 'dues_years' => implode(',', $years)];
 
     if (($_POST['method'] ?? '') === 'bank') {
-        if (!dbValue("SELECT COUNT(*) FROM am_payments WHERE member_id = ? AND type = 'dues' AND dues_year = ? AND status = 'pledged'", [(int)$m['id'], $year])) {
+        if (!dbValue("SELECT COUNT(*) FROM am_payments WHERE member_id = ? AND type = 'dues' AND status = 'pledged'", [(int)$m['id']])) {
             $p = createPayment($base + ['method' => 'bank_transfer', 'status' => 'pledged', 'message' => mb_substr(trim((string)($_POST['note'] ?? '')), 0, 500) ?: null]);
-            notifyAdmin('Dues paid by bank transfer: ' . memberPlainName($m), '<p>' . e(memberName($m)) . ' (' . e((string)$m['membership_no']) . ') says they have paid <strong>' . e(money($amount)) . "</strong> for $year dues by bank transfer.</p>" . (!empty($_POST['note']) ? '<p>Note: ' . e((string)$_POST['note']) . '</p>' : '') . '<p>Confirm it when it reaches the account.</p>',
+            notifyAdmin('Dues paid by bank transfer: ' . memberPlainName($m), '<p>' . e(memberName($m)) . ' (' . e((string)$m['membership_no']) . ') says they have paid <strong>' . e(money($amount)) . "</strong> for $label dues by bank transfer.</p>" . (!empty($_POST['note']) ? '<p>Note: ' . e((string)$_POST['note']) . '</p>' : '') . '<p>Confirm it when it reaches the account.</p>',
                 'Confirm payment', url('/admin/payments.php?status=pledged'));
             logActivity('member', (int)$m['id'], memberName($m), 'dues.transfer_reported', 'payment', (int)$p['id']);
         }

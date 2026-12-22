@@ -81,14 +81,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('success', 'Membership reinstated.');
             break;
         case 'record_dues':
-            $year = (int)($_POST['year'] ?? date('Y'));
+            $from = (int)($_POST['year_from'] ?? date('Y'));
+            $to   = (int)($_POST['year_to'] ?? $from);
             $amount = (float)str_replace(',', '', (string)($_POST['amount'] ?? '0'));
             if ($amount <= 0) { flash('error', 'Enter the amount received.'); break; }
+            if ($from < 1990 || $to < $from || $to > (int)date('Y') + 1) { flash('error', 'Check the years: “to” must be the same as or after “from”.'); break; }
+            $already = array_intersect(range($from, $to), array_keys(duesPaidYears($id)));
+            if ($already) { flash('error', 'Dues for ' . duesYearsLabel($already) . ' are already recorded as paid.'); break; }
+            $years = range($from, $to);
             $pay = createPayment(['type' => 'dues', 'member_id' => $id, 'name' => memberPlainName($m), 'email' => $m['email'], 'phone' => $m['phone'], 'amount' => $amount,
-                'dues_year' => $year, 'method' => array_key_exists($_POST['method'] ?? '', PAYMENT_METHODS) ? $_POST['method'] : 'bank_transfer', 'status' => 'pending',
+                'dues_year' => $to, 'dues_years' => implode(',', $years), 'method' => array_key_exists($_POST['method'] ?? '', PAYMENT_METHODS) ? $_POST['method'] : 'bank_transfer', 'status' => 'pending',
                 'notes' => trim((string)($_POST['note'] ?? '')), 'recorded_by' => $adminId]);
             markPaymentPaid($pay, '', '', $adminId);
-            flash('success', "Dues for $year recorded and a receipt emailed.");
+            flash('success', 'Dues for ' . duesYearsLabel($years) . ' recorded and a receipt emailed.');
             break;
         case 'notes':
             dbRun("UPDATE am_members SET notes = ? WHERE id = ?", [trim((string)($_POST['notes'] ?? '')), $id]);
@@ -170,7 +175,7 @@ include __DIR__ . '/includes/admin_head.php';
         <h2 style="font-size:20px"><?= e(memberName($m)) ?></h2>
         <p class="am-muted"><?= e(categoryLabel($m['category'])) ?> member · <?= e($m['membership_no'] ?: 'No number yet') ?></p>
         <p style="margin-top:8px"><span class="am-badge am-badge-<?= e(statusTone($m['status'])) ?>"><?= e(statusLabel($m['status'])) ?></span>
-          <?php if ($m['status'] === 'approved'): ?><?= duesPaidFor($m, (int)date('Y')) ? ' <span class="am-badge am-badge-success">Dues ' . date('Y') . ' paid</span>' : ' <span class="am-badge am-badge-warning">Dues ' . date('Y') . ' unpaid</span>' ?><?php endif; ?>
+          <?php if ($m['status'] === 'approved'): ?><?php $owed = duesOutstandingYears($m); ?><?= !$owed ? ' <span class="am-badge am-badge-success">Dues up to date</span>' : ' <span class="am-badge am-badge-warning">Owes ' . count($owed) . ' year' . (count($owed) === 1 ? '' : 's') . ' (' . e(duesYearsLabel($owed)) . '): ' . e(money(count($owed) * duesAmount($m['category']))) . '</span>' ?><?php endif; ?>
           <?php if ($m['source'] === 'import'): ?> <span class="am-badge am-badge-info">Imported</span><?php endif; ?></p>
         <?php if ($m['status'] === 'rejected' && $m['rejection_reason']): ?><p class="am-hint">Reason: <?= e($m['rejection_reason']) ?></p><?php endif; ?>
       </div>
@@ -281,9 +286,12 @@ include __DIR__ . '/includes/admin_head.php';
     <form method="post" style="margin-top:16px;border-top:1px solid var(--am-border);padding-top:14px"><?= csrfField() ?><input type="hidden" name="action" value="record_dues">
       <h3 style="font-size:13px;margin-bottom:8px">Record a dues payment</h3>
       <div class="am-form-row">
-        <div class="am-form-group"><label>Year</label><input class="am-input" type="number" name="year" value="<?= date('Y') ?>"></div>
-        <div class="am-form-group"><label>Amount (₦)</label><input class="am-input" name="amount" value="<?= duesAmount($m['category']) ?: '' ?>" required></div>
+        <?php $owedNow = duesOutstandingYears($m); $rate = duesAmount($m['category']); ?>
+        <div class="am-form-group"><label>From year</label><input class="am-input" type="number" name="year_from" value="<?= $owedNow ? $owedNow[0] : date('Y') ?>"></div>
+        <div class="am-form-group"><label>To year</label><input class="am-input" type="number" name="year_to" value="<?= $owedNow ? end($owedNow) : date('Y') ?>"></div>
       </div>
+      <div class="am-form-group"><label>Amount (₦)</label><input class="am-input" name="amount" value="<?= $owedNow ? count($owedNow) * $rate : ($rate ?: '') ?>" required>
+        <small>Dues are <?= e(money($rate)) ?> a year, owed from <?= duesStartYear($m) ?>.<?= $owedNow ? ' Outstanding: ' . e(duesYearsLabel($owedNow)) . '.' : ' Nothing outstanding.' ?></small></div>
       <div class="am-form-group"><label>Method</label><select class="am-select" name="method"><?php foreach (PAYMENT_METHODS as $k => $l): if ($k === 'paystack') continue; ?><option value="<?= $k ?>"><?= e($l) ?></option><?php endforeach; ?></select></div>
       <div class="am-form-group"><label>Note</label><input class="am-input" name="note" placeholder="e.g. Teller no. / bank reference"></div>
       <button class="am-btn am-btn-primary am-btn-sm" data-confirm="Record this payment and email a receipt?">Record payment</button>

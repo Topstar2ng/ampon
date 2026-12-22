@@ -19,8 +19,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cert_
 
 $year     = (int)date('Y');
 $dues     = duesAmount($m['category']);
-$paidThis = duesPaidFor($m, $year);
-$pledged  = (bool)dbValue("SELECT COUNT(*) FROM am_payments WHERE member_id = ? AND type = 'dues' AND dues_year = ? AND status = 'pledged'", [(int)$m['id'], $year]);
+$owed     = duesOutstandingYears($m);
+$owedTotal = count($owed) * $dues;
+$pledge   = dbOne("SELECT * FROM am_payments WHERE member_id = ? AND type = 'dues' AND status = 'pledged' ORDER BY id DESC LIMIT 1", [(int)$m['id']]);
 $payments = dbAll("SELECT * FROM am_payments WHERE member_id = ? ORDER BY created_at DESC", [(int)$m['id']]);
 $good     = memberInGoodStanding($m);
 $cat      = MEMBER_CATEGORIES[$m['category']];
@@ -33,7 +34,7 @@ $steps = [
     ['Application submitted', true],
     ['Email confirmed', $m['status'] !== 'unverified'],
     ['Approved by the committee', in_array($m['status'], ['approved', 'suspended'], true)],
-    ["$year dues settled", $m['status'] === 'approved' && $paidThis],
+    ["Dues paid up to $year", $m['status'] === 'approved' && !$owed],
     ['Certificate issued', $certReq && in_array($certReq['status'], ['issued', 'delivered'], true)],
 ];
 
@@ -77,20 +78,34 @@ portalTop('Welcome, ' . ($m['category'] === 'corporate' ? ($m['org_name'] ?: $m[
 <?php if ($m['status'] === 'approved'): ?>
 <div class="portal-grid mt-m">
   <div class="form-card" id="dues">
-    <h2 class="card-heading"><?= $year ?> membership dues</h2>
+    <h2 class="card-heading">Membership dues</h2>
     <?php if ($dues <= 0): ?>
       <p class="mt-s">No annual dues are currently set for <?= e(strtolower($cat['label'])) ?> members.</p>
-    <?php elseif ($paidThis): ?>
-      <p class="mt-s"><span class="pill"><?= icon('check', 'icon icon--xs') ?>Paid</span> Thank you — your <?= $year ?> dues of <?= e(money($dues)) ?> are settled.</p>
+    <?php elseif (!$owed): ?>
+      <p class="mt-s"><span class="pill"><?= icon('check', 'icon icon--xs') ?>Up to date</span> Thank you. Your dues are paid up to <?= $year ?>.</p>
     <?php else: ?>
-      <p class="dues-amount"><?= e(money($dues)) ?></p>
-      <?php if ($pledged): ?>
-        <p class="pill pill--amber">Bank transfer reported — awaiting confirmation</p>
+      <p class="muted small mt-s">Dues are <?= e(money($dues)) ?> a year, from <?= duesStartYear($m) ?> (your first year) up to <?= $year ?>.</p>
+      <dl class="receipt mt-s">
+        <?php foreach ($owed as $y): ?><dt><?= $y ?></dt><dd><?= e(money($dues)) ?></dd><?php endforeach; ?>
+        <dt><strong>Total outstanding (<?= count($owed) ?> year<?= count($owed) === 1 ? '' : 's' ?>)</strong></dt><dd><strong><?= e(money($owedTotal)) ?></strong></dd>
+      </dl>
+      <?php if ($pledge): ?>
+        <p class="pill pill--amber mt-s">Bank transfer of <?= e(money($pledge['amount'])) ?> for <?= e(duesYearsLabel(duesPaymentYears($pledge))) ?> reported. Awaiting confirmation.</p>
         <p class="muted small mt-s">We’ll email your receipt once the secretariat confirms the transfer.</p>
-      <?php else: ?>
+      <?php else:
+        $yearsSelect = function (string $id) use ($owed, $dues): string {
+            if (count($owed) === 1) return '<input type="hidden" name="years" value="1">';
+            $h = '<div class="field"><label for="' . $id . '">Pay for</label><select id="' . $id . '" name="years">';
+            for ($n = count($owed); $n >= 1; $n--) {
+                $h .= '<option value="' . $n . '">' . ($n === count($owed) ? 'All ' . $n . ' years' : duesYearsLabel(array_slice($owed, 0, $n))) . ' (' . e(money($n * $dues)) . ')</option>';
+            }
+            return $h . '</select></div>';
+        }; ?>
         <?php if (paystackEnabled()): ?>
-          <form method="post" action="/pay/dues" class="mt-s"><?= csrfField() ?><input type="hidden" name="method" value="online"><button class="btn btn--amber btn--block"><?= icon('zap', 'icon icon--sm') ?>Pay <?= e(money($dues)) ?> online</button></form>
-          <p class="muted small mt-s text-center">Card, bank transfer or USSD via Paystack.<?= paystackTestMode() ? ' (Test mode — no real charge.)' : '' ?></p>
+          <form method="post" action="/pay/dues" class="mt-s"><?= csrfField() ?><input type="hidden" name="method" value="online">
+            <?= $yearsSelect('d-years-online') ?>
+            <button class="btn btn--amber btn--block mt-s"><?= icon('zap', 'icon icon--sm') ?>Pay online</button></form>
+          <p class="muted small mt-s text-center">Card, bank transfer or USSD via Paystack. The oldest years are paid first.<?= paystackTestMode() ? ' (Test mode: no real charge.)' : '' ?></p>
         <?php endif; ?>
         <details class="bank-details mt-m"<?= paystackEnabled() ? '' : ' open' ?>>
           <summary>Pay by bank transfer</summary>
@@ -98,12 +113,14 @@ portalTop('Welcome, ' . ($m['category'] === 'corporate' ? ($m['org_name'] ?: $m[
             <dt>Bank</dt><dd><?= e(org('bank')) ?></dd>
             <dt>Account name</dt><dd><?= e(org('bank_name')) ?></dd>
             <dt>Account number</dt><dd><?= e(org('bank_no')) ?></dd>
-            <dt>Reference</dt><dd><?= e($m['membership_no']) ?> dues <?= $year ?></dd>
+            <dt>Reference</dt><dd><?= e($m['membership_no']) ?> dues</dd>
           </dl>
           <form method="post" action="/pay/dues" class="mt-s"><?= csrfField() ?><input type="hidden" name="method" value="bank">
+            <?= $yearsSelect('d-years-bank') ?>
             <div class="field"><label for="d-note">Transfer details <span class="opt">(optional)</span></label><input id="d-note" name="note" placeholder="e.g. date paid, bank, sender name"></div>
             <button class="btn btn--outline btn--block mt-s">I’ve paid by bank transfer</button>
           </form>
+          <p class="muted small mt-s">Transfer the amount for the years you choose. The oldest years are paid first.</p>
         </details>
       <?php endif; ?>
     <?php endif; ?>
