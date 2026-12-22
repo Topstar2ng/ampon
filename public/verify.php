@@ -2,13 +2,23 @@
 declare(strict_types=1);
 require __DIR__ . '/includes/functions.php';
 
+// Typed in: ?code=. From a certificate's QR code (via /vcertificate.html): ?u=<number>&sid=<YYYYMMDD issue date>.
+// New certificates put the membership number in u (AMPON/AMPN/2026/0357). Old-portal certificates used
+// u = 5655421 + the 5 digits of their old certificate number (u=565542120123 is MMPN/20123).
 $q = strtoupper(trim((string)($_GET['code'] ?? '')));
+if ($q === '') $q = strtoupper(trim((string)($_GET['u'] ?? '')));
+$legacyNo = preg_match('/^5655421(\d{5})$/', $q, $mm) ? $mm[1] : null;
+$sid = (string)($_GET['sid'] ?? '');
+$issuedOn = preg_match('/^\d{8}$/', $sid) ? DateTime::createFromFormat('!Ymd', $sid) : false;
+if ($issuedOn && $issuedOn->format('Ymd') !== $sid) $issuedOn = false;
 $result = null;
 $limited = false;
 if ($q !== '') {
     if (rateLimited('verify', 30, 10)) $limited = true;
     else {
-        $result = dbOne("SELECT * FROM am_members WHERE (cert_code = ? OR membership_no = ?) AND status IN ('approved','suspended') LIMIT 1", [$q, $q]) ?: false;
+        $result = ($legacyNo !== null
+            ? dbOne("SELECT * FROM am_members WHERE membership_no REGEXP '^[A-Z]+/[0-9]{5}$' AND SUBSTRING_INDEX(membership_no, '/', -1) = ? AND status IN ('approved','suspended') LIMIT 1", [$legacyNo])
+            : dbOne("SELECT * FROM am_members WHERE (cert_code = ? OR membership_no = ?) AND status IN ('approved','suspended') LIMIT 1", [$q, $q])) ?: false;
         logActivity('public', null, 'Verification', 'certificate.verify', 'member', $result ? (int)$result['id'] : null, $q . ($result ? '' : ' (not found)'));
     }
 }
@@ -48,6 +58,7 @@ echo page_hero([
         <dl class="receipt mt-s">
           <dt>Membership no.</dt><dd><?= e($result['membership_no']) ?></dd>
           <dt>Category</dt><dd><?= e(categoryLabel($result['category'])) ?> — <?= e(MEMBER_CATEGORIES[$result['category']]['code']) ?></dd>
+          <?php if ($issuedOn): ?><dt>Certificate dated</dt><dd><?= e($issuedOn->format('j F Y')) ?></dd><?php endif; ?>
           <dt>Member since</dt><dd><?= e(niceDate($result['approved_at'], 'F Y')) ?></dd>
           <dt><?= $current ? 'Valid until' : 'Status' ?></dt><dd><?= $current ? e(niceDate(certificateValidUntil($result), 'j F Y')) : 'Dues for ' . date('Y') . ' not yet settled' ?></dd>
         </dl>
