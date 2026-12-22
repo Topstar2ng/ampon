@@ -112,8 +112,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             disableMemberTwoFactor($id);
             logAdmin('member.2fa_reset', 'member', $id);
             sendHtmlMail($m['email'], 'Two-step verification was reset', emailLayout('Two-step verification was reset',
-                '<p>At your request, the AMPON secretariat has turned off two-step verification on your member portal account. You can turn it on again under Security after you sign in.</p><p>If you didn’t ask for this, contact the secretariat straight away.</p>'));
-            flash('success', 'Two-step verification turned off for this member, and they have been emailed.');
+                (memberTwoFactorRequired()
+                    ? '<p>At your request, the AMPON secretariat has removed the authenticator app from your member portal account. When you sign in, we’ll now email you a code instead. You can set up an app again under Security.</p>'
+                    : '<p>At your request, the AMPON secretariat has turned off two-step verification on your member portal account. You can turn it on again under Security after you sign in.</p>')
+                . '<p>If you didn’t ask for this, contact the secretariat straight away.</p>'));
+            flash('success', memberTwoFactorRequired() ? 'Authenticator app removed. This member will get sign-in codes by email, and has been emailed.' : 'Two-step verification turned off for this member, and they have been emailed.');
             break;
         case 'reset_password':
             $m['password'] ? sendMemberPasswordReset($m) : sendMemberActivation($m);
@@ -259,7 +262,7 @@ include __DIR__ . '/includes/admin_head.php';
       <dt>Approved</dt><dd><?= e(niceDate($m['approved_at'])) ?></dd>
       <dt>Last sign-in</dt><dd><?= e(niceDate($m['last_login'], 'j M Y, H:i')) ?></dd>
       <dt>Portal access</dt><dd><?= $m['password'] ? 'Active' : 'Not activated' ?></dd>
-      <dt>Two-step login</dt><dd><?= !empty($m['totp_enabled']) ? '<span class="am-badge am-badge-success">On</span>' : 'Off' ?></dd>
+      <dt>Two-step login</dt><dd><?= !empty($m['totp_enabled']) ? '<span class="am-badge am-badge-success">Authenticator app</span>' : (memberTwoFactorRequired() ? '<span class="am-badge am-badge-success">Email code</span>' : 'Off') ?></dd>
       <?php if ($m['document']): ?><dt>Document</dt><dd><a href="/admin/member-file.php?id=<?= $id ?>&f=document" target="_blank">View upload</a></dd><?php endif; ?>
     </dl>
     <div style="display:grid;gap:8px;margin-top:14px">
@@ -267,7 +270,7 @@ include __DIR__ . '/includes/admin_head.php';
         <form method="post"><?= csrfField() ?><button class="am-btn am-btn-outline am-btn-sm" name="action" value="resend_verification"><i class="fa fa-envelope"></i> Resend verification email</button></form>
         <form method="post"><?= csrfField() ?><button class="am-btn am-btn-outline am-btn-sm" name="action" value="mark_verified"><i class="fa fa-check"></i> Mark email as verified</button></form>
       <?php endif; ?>
-      <?php if (!empty($m['totp_enabled'])): ?><form method="post"><?= csrfField() ?><button class="am-btn am-btn-outline am-btn-sm" name="action" value="reset_2fa" data-confirm="Turn off two-step verification for this member? Only do this after confirming their identity (e.g. they lost their phone)."><i class="fa fa-shield"></i> Reset two-step login</button></form><?php endif; ?>
+      <?php if (!empty($m['totp_enabled'])): ?><form method="post"><?= csrfField() ?><button class="am-btn am-btn-outline am-btn-sm" name="action" value="reset_2fa" data-confirm="Remove this member’s authenticator app? Only do this after confirming their identity (e.g. they lost their phone).<?= memberTwoFactorRequired() ? ' They will get sign-in codes by email instead.' : '' ?>"><i class="fa fa-shield"></i> Reset authenticator app</button></form><?php endif; ?>
       <form method="post"><?= csrfField() ?><button class="am-btn am-btn-outline am-btn-sm" name="action" value="reset_password"><i class="fa fa-key"></i> <?= $m['password'] ? 'Send password reset' : 'Send activation email' ?></button></form>
       <?php if ($m['status'] === 'approved'): ?>
         <form method="post"><?= csrfField() ?><button class="am-btn am-btn-outline am-btn-sm" name="action" value="suspend" data-confirm="Suspend this membership?"><i class="fa fa-pause"></i> Suspend membership</button></form>

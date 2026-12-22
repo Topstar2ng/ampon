@@ -213,16 +213,24 @@ function loginMember(array $m): void
     logActivity('member', (int)$m['id'], memberName($m), 'member.login', 'member', (int)$m['id']);
 }
 
-// ---------------------------------------------------------------- Member two-step verification (optional)
+// ---------------------------------------------------------------- Member two-step verification
+// Required for every member while Settings → "Require two-step verification for every member" is on (super admins only).
+// Members with an authenticator app use its codes (or a recovery code); everyone else gets a code by email.
 const MEMBER_TRUST_COOKIE = 'am_member_trust';
+const MEMBER_EMAIL_CODE_MINUTES = 10;
+
+function memberTwoFactorRequired(): bool { return getSetting('member_2fa_required', '0') === '1'; }
+
+/** Whether this member must pass a second step when signing in. */
+function memberNeedsSecondStep(array $m): bool { return !empty($m['totp_enabled']) || memberTwoFactorRequired(); }
 
 /**
  * The only way a member becomes signed in after proving their identity (password, reset link, email link).
- * When the member has two-step verification on, it asks for the code first.
+ * When two-step verification applies, it asks for the code first.
  */
 function beginMemberLogin(array $m, string $next = '/portal'): void
 {
-    if (!empty($m['totp_enabled']) && !isTrustedMemberDevice((int)$m['id'])) {
+    if (memberNeedsSecondStep($m) && !isTrustedMemberDevice((int)$m['id'])) {
         startSecureSession();
         session_regenerate_id(true);
         unset($_SESSION['member_id']);
@@ -280,7 +288,41 @@ function useMemberRecoveryCode(int $memberId, string $code): bool
     return false;
 }
 
-/** Turns member 2FA off (member choice, or an admin helping someone who lost their phone). */
+function memberLoginCodeHash(int $memberId, string $code): string
+{
+    return hash_hmac('sha256', $memberId . '|' . $code, form_secret());
+}
+
+/** Emails a 6-digit sign-in code for the pending sign-in in the session (valid MEMBER_EMAIL_CODE_MINUTES). */
+function sendMemberLoginCode(array $m): bool
+{
+    $code = (string)random_int(100000, 999999);
+    $_SESSION['member_2fa_pending']['email_hash'] = memberLoginCodeHash((int)$m['id'], $code);
+    $_SESSION['member_2fa_pending']['email_at'] = time();
+    $_SESSION['member_2fa_pending']['at'] = time();
+    return sendHtmlMail($m['email'], 'Your AMPON sign-in code', emailLayout('Your sign-in code',
+        '<p>Use this code to finish signing in to the AMPON member portal:</p>
+         <p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' . $code . '</p>
+         <p>It expires in ' . MEMBER_EMAIL_CODE_MINUTES . ' minutes. If you didn’t try to sign in, change your password: someone may know it.</p>'));
+}
+
+function checkMemberLoginCode(int $memberId, string $code): bool
+{
+    $p = $_SESSION['member_2fa_pending'] ?? [];
+    if (empty($p['email_hash']) || time() - (int)($p['email_at'] ?? 0) > MEMBER_EMAIL_CODE_MINUTES * 60) return false;
+    return hash_equals((string)$p['email_hash'], memberLoginCodeHash($memberId, $code));
+}
+
+/** "ab****yz@gmail.com" */
+function maskedEmail(string $email): string
+{
+    [$user, $domain] = array_pad(explode('@', $email, 2), 2, '');
+    $len = mb_strlen($user);
+    $shown = $len <= 3 ? mb_substr($user, 0, 1) . '***' : mb_substr($user, 0, 2) . str_repeat('*', max(2, $len - 4)) . mb_substr($user, -2);
+    return $shown . '@' . $domain;
+}
+
+/** Turns the member's authenticator app off (member choice, or an admin helping someone who lost their phone). Email codes still apply while 2FA is required. */
 function disableMemberTwoFactor(int $memberId): void
 {
     dbRun("UPDATE am_members SET totp_secret = NULL, totp_enabled = 0, recovery_codes = NULL WHERE id = ?", [$memberId]);

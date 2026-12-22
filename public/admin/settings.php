@@ -57,11 +57,15 @@ const SETTINGS_GROUPS = [
         'smtp_user' => ['SMTP username', 'text', ''], 'smtp_pass' => ['SMTP password', 'secret', 'Leave blank to keep the current password.'],
     ]],
     'security' => ['Security, privacy & ads', 'fa-shield', [
-        'admin_2fa_required' => ['Require two-step verification for every admin', 'check', ''],
+        'admin_2fa_required' => ['Require two-step verification for every admin', 'check', 'Only a super admin can change this.'],
+        'member_2fa_required' => ['Require two-step verification for every member', 'check', 'Members confirm each sign-in on a new browser with a code sent by email, or with an authenticator app if they set one up. Only a super admin can change this.'],
         'analytics_ip_days' => ['Keep visitor IP addresses for (days)', 'number', 'Older visits keep their statistics but lose the IP address.'],
         'adsense_enabled' => ['Show Google AdSense ads on ampon.org', 'check', 'Ads never show on staging.'],
     ]],
 ];
+// Security switches that only a super admin may change (others see them read-only).
+const SUPER_ADMIN_SETTINGS = ['admin_2fa_required', 'member_2fa_required'];
+$isSuper = (currentAdmin()['role'] ?? '') === 'super_admin';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (($_POST['action'] ?? '') === 'test_mail') {
@@ -73,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $changed = [];
     foreach (SETTINGS_GROUPS as [$title, $icon, $fields]) {
         foreach ($fields as $key => [$label, $type]) {
+            if (!$isSuper && in_array($key, SUPER_ADMIN_SETTINGS, true)) continue;
             if ($type === 'check') $val = !empty($_POST[$key]) ? '1' : '0';
             elseif ($type === 'secret') { $val = trim((string)($_POST[$key] ?? '')); if ($val === '') continue; }
             else $val = trim((string)($_POST[$key] ?? ''));
@@ -102,7 +107,7 @@ include __DIR__ . '/includes/admin_head.php';
     <?php foreach ($fields as $key => [$label, $type, $hint]): $val = getSetting($key); ?>
       <div class="am-form-group">
         <?php if ($type === 'check'): ?>
-          <label class="am-check"><input type="checkbox" name="<?= $key ?>" value="1"<?= $val === '1' ? ' checked' : '' ?>> <?= e($label) ?></label>
+          <label class="am-check"><input type="checkbox" name="<?= $key ?>" value="1"<?= $val === '1' ? ' checked' : '' ?><?= !$isSuper && in_array($key, SUPER_ADMIN_SETTINGS, true) ? ' disabled' : '' ?>> <?= e($label) ?></label>
         <?php else: ?>
           <label for="s-<?= $key ?>"><?= e($label) ?></label>
           <?php if ($type === 'textarea'): ?><textarea class="am-textarea" id="s-<?= $key ?>" name="<?= $key ?>"><?= e($val) ?></textarea>
