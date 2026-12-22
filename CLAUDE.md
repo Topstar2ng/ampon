@@ -51,7 +51,7 @@ git clone tecspectra:repositories/ampon && cd ampon
 
 ## What's built
 
-Each of these has a numbered migration in `public/database/migrations/` (001 to 006 are applied on the live site).
+Each of these has a numbered migration in `public/database/migrations/` (001 to 007 are applied on the live site).
 - Public site and News: comments (visitors' comments moderated) and star ratings.
 - Member portal:
   - registration with spam protection and the "prove you are human" sum
@@ -81,7 +81,7 @@ Each of these has a numbered migration in `public/database/migrations/` (001 to 
 
 ## Open items (as of 7 Nov 2026)
 
-1. **2FA rule (Techdavez standing rule):** done in migration 007 (built 22 Dec 2026). Members must use two-step verification: a 6-digit code by email (10 minutes, at most 5 per member per 15 minutes), or an authenticator app with recovery codes if they set one up. "Trust this browser" skips it for 30 days. Super admins switch it in Settings → Security (`member_2fa_required`); `admin_2fa_required` is also super-admin only now. Email codes depend on mail reaching inboxes, so add DMARC (item 6).
+1. **2FA rule (Techdavez standing rule):** done in migration 007 (live since 22 Dec 2026). Members must use two-step verification: a 6-digit code by email (10 minutes, at most 5 per member per 15 minutes), or an authenticator app with recovery codes if they set one up. "Trust this browser" skips it for 30 days. Super admins switch it in Settings → Security (`member_2fa_required`); `admin_2fa_required` is also super-admin only now. Email codes depend on mail reaching inboxes, so add DMARC (item 6).
 2. **Unconfirmed old certificate payments:** 24 payments (₦76,000; 21 by current members, 3 by emails not in the member list) were recorded on the old site but never confirmed by an admin. The user is checking them against Paystack. Genuine ones should become `paid` certificate requests. Each affected member has a "Certificate payment … not confirmed" note on their record.
 3. **Spam applications:** 62 members are pending, of whom about 49 are bot or spam accounts (IDs 358–402, 410–412 and 354). The user deletes them with Admin → Members → Pending → **Delete selected**. Deleting from the command line was blocked by the permission system.
 4. **Paystack keys are not set**, so only bank transfers work for dues, certificates and donations. Add the keys in Settings, test in test mode first, and set the webhook to `https://ampon.org/pay/webhook`.
