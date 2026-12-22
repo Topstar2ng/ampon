@@ -51,7 +51,7 @@ git clone tecspectra:repositories/ampon && cd ampon
 
 ## What's built
 
-Each of these has a numbered migration in `public/database/migrations/` (001 to 005 are applied on the live site).
+Each of these has a numbered migration in `public/database/migrations/` (001 to 006 are applied on the live site).
 - Public site and News: comments (visitors' comments moderated) and star ratings.
 - Member portal:
   - registration with spam protection and the "prove you are human" sum
@@ -64,6 +64,12 @@ Each of these has a numbered migration in `public/database/migrations/` (001 to 
   - **How members request:** members request through `/portal/certificate-request`, or through the public page `/certificate`, which emails a one-time sign-in link to the address on file.
   - **Settings:** the fee, the processing charge (on/off and %) and the dues rule are in Settings.
   - **Admin:** Admin → Certificates handles printing, issuing (which unlocks the PDF soft copy) and marking the hard copy delivered.
+- **Dues owed from the registration year** (migration 006, live since 22 Dec 2026):
+  - Members owe every year from their registration year (`created_at`) up to this year, but never before Settings → **Count dues from (year)** (`dues_start_year`, default 2024).
+  - A member is current only when every year is paid. Paid years are kept in `am_dues_years`, and one payment can cover several years (`am_payments.dues_years`).
+  - Members pay any number of years, oldest first. Admins record a range of years on the member page.
+  - Keep `duesOutstandingYears()` (PHP) and `duesOutstandingSql()` (SQL) in step.
+  - No dues history came over from the old portal: its `membership_dues` table held only 1 unconfirmed row.
 - **Admin panel:**
   - roles, with 2FA required for every admin
   - members, imports and bulk delete of spam applications
