@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($subject === '' || trim(strip_tags($body)) === '') { flash('error', 'Enter a subject and a message.'); redirect('/admin/messages.php?new=1'); }
         $n = sendMemberMessage($subject, $body, $audience, !empty($_POST['email_copy']), $adminId);
         logAdmin('member_message.sent', null, null, "$subject → " . messageAudienceLabel($audience) . " ($n)");
-        flash($n ? 'success' : 'error', $n ? "Message sent to $n member(s)" . (!empty($_POST['email_copy']) ? '; email copies are going out in the background.' : '.') : 'No members match that audience.');
+        flash($n ? 'success' : 'error', $n ? "Message sent to $n member(s)" . (!empty($_POST['email_copy']) ? '; email copies are going out in the background, up to ' . (int)getSetting('mail_hourly_limit', '150') . ' an hour.' : '.') : 'No members match that audience.');
         redirect('/admin/messages.php');
     }
     if ($action === 'reply' && $id) {

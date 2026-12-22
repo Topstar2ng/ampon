@@ -75,10 +75,6 @@ ErrorDocument 404 /404.php
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
   Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
 
-  # Keep every non-production copy out of search engines
-  SetEnvIfNoCase Host "^(www\.)?ampon\.org$" IS_PROD
-  Header set X-Robots-Tag "noindex, nofollow" env=!IS_PROD
-
   <FilesMatch "\.(css|js|webp|png|jpg|jpeg|svg|woff2)$">
     Header set Cache-Control "public, max-age=2592000"
   </FilesMatch>

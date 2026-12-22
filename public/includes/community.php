@@ -45,6 +45,8 @@ function unreadMemberMessages(int $memberId): int
 /** Sends pending email copies of member messages (called from cron). */
 function sendMessageEmailBatch(int $limit = 40): int
 {
+    $limit = min($limit, bulkMailAllowance());
+    if ($limit < 1) return 0;
     $rows = dbAll("SELECT r.message_id, r.member_id, msg.subject, msg.body, m.email, m.first_name, m.org_name, m.category, m.surname, m.title
                    FROM am_member_message_recipients r JOIN am_member_messages msg ON msg.id = r.message_id JOIN am_members m ON m.id = r.member_id
                    WHERE msg.email_copy = 1 AND r.emailed_at IS NULL ORDER BY r.message_id LIMIT $limit");

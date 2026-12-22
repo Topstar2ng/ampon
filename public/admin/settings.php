@@ -51,6 +51,7 @@ const SETTINGS_GROUPS = [
     ]],
     'email' => ['Email', 'fa-envelope', [
         'notify_email' => ['Send notifications to', 'email', 'New applications, messages and payments are emailed here.'],
+        'mail_hourly_limit' => ['Most emails per hour', 'number', 'Newsletters and message copies pause when this many emails have gone out in the last hour, then carry on automatically. Our host drops anything over about 200 an hour, so keep it below that.'],
         'smtp_host' => ['SMTP host', 'text', 'Optional. Leave blank to use the server’s mail system.'],
         'smtp_port' => ['SMTP port', 'number', '465 for SSL, 587 for STARTTLS.'],
         'smtp_secure' => ['SMTP security', 'select:ssl,tls,none', ''],

@@ -37,6 +37,8 @@ define('EVENTS_URL', 'https://events.ampon.org/');
 define('MAIL_TO', 'mail2ampon@gmail.com');
 define('MAIL_FROM', 'no-reply@' . (IS_PRODUCTION ? 'ampon.org' : 'techdavez.com'));
 define('MAIL_FROM_NAME', 'AMPON');
+// Bounces (undeliverable mail) come back here. no-reply@ampon.org has no mailbox, so they were lost.
+define('MAIL_BOUNCE', IS_PRODUCTION ? 'mail2ampon@ampon.org' : MAIL_FROM);
 define('DATA_DIR', dirname(__DIR__, 2) . '/ampon-data');
 
 // Google AdSense (Auto ads), carried over from the previous ampon.org.

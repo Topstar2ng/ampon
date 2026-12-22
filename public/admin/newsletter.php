@@ -84,7 +84,7 @@ if ($id || isset($_GET['new'])) {
         <p class="am-hint">Audience: <?= e(NEWSLETTER_AUDIENCES[$nl['audience']]) ?></p>
       </div>
       <div class="am-card"><h2 class="am-card-title">Preview</h2><iframe srcdoc="<?= e(newsletterHtml($nl, null)) ?>" style="width:100%;height:640px;border:1px solid var(--am-border);border-radius:10px"></iframe></div>
-      <?php if ($nl['status'] === 'sending') $adminFootScripts = '<script>(function step(){AM.post("/admin/ajax/newsletter_batch.php",{id:' . (int)$id . '}).then(function(j){if(!j.ok)return;document.getElementById("prog").style.width=j.pct+"%";document.getElementById("prog-label").textContent=j.label;if(j.remaining>0)setTimeout(step,500);else location.reload();});})();</script>'; ?>
+      <?php if ($nl['status'] === 'sending') $adminFootScripts = '<script>(function step(){AM.post("/admin/ajax/newsletter_batch.php",{id:' . (int)$id . '}).then(function(j){if(!j.ok)return;document.getElementById("prog").style.width=j.pct+"%";document.getElementById("prog-label").textContent=j.label;if(j.remaining>0)setTimeout(step,j.paused?60000:500);else location.reload();});})();</script>'; ?>
     <?php else: ?>
       <form method="post"><?= csrfField() ?>
       <div class="am-split">

@@ -69,6 +69,11 @@ function newsletterSendBatch(int $id, int $batch = 40): array
     if (!$nl || $nl['status'] !== 'sending') return ['sent' => 0, 'failed' => 0, 'remaining' => 0];
     // Subscribers who unsubscribed mid-send are skipped.
     dbRun("DELETE d FROM am_newsletter_deliveries d JOIN am_subscribers s ON s.token = d.token WHERE d.newsletter_id = ? AND d.status = 'queued' AND s.status <> 'active'", [$id]);
+    $batch = min($batch, bulkMailAllowance());
+    if ($batch < 1) {
+        $remaining = (int)dbValue("SELECT COUNT(*) FROM am_newsletter_deliveries WHERE newsletter_id = ? AND status = 'queued'", [$id]);
+        return ['sent' => 0, 'failed' => 0, 'remaining' => $remaining, 'paused' => $remaining > 0];
+    }
     $rows = dbAll("SELECT email, token FROM am_newsletter_deliveries WHERE newsletter_id = ? AND status = 'queued' LIMIT " . $batch, [$id]);
     $sent = $failed = 0;
     foreach ($rows as $r) {
@@ -80,5 +85,5 @@ function newsletterSendBatch(int $id, int $batch = 40): array
     $remaining = (int)dbValue("SELECT COUNT(*) FROM am_newsletter_deliveries WHERE newsletter_id = ? AND status = 'queued'", [$id]);
     $c = dbOne("SELECT SUM(status = 'sent') s, SUM(status = 'failed') f FROM am_newsletter_deliveries WHERE newsletter_id = ?", [$id]);
     dbRun("UPDATE am_newsletters SET sent_count = ?, failed_count = ?" . ($remaining ? '' : ", status = 'sent', sent_at = NOW()") . " WHERE id = ?", [(int)$c['s'], (int)$c['f'], $id]);
-    return ['sent' => $sent, 'failed' => $failed, 'remaining' => $remaining];
+    return ['sent' => $sent, 'failed' => $failed, 'remaining' => $remaining, 'paused' => false];
 }

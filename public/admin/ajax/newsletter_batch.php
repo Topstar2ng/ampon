@@ -11,6 +11,8 @@ if (!$nl) jsonReply(false, 'Not found');
 $done = (int)$nl['sent_count'] + (int)$nl['failed_count'];
 jsonReply(true, 'ok', [
     'remaining' => $r['remaining'],
+    'paused'    => !empty($r['paused']),
     'pct'       => $nl['recipients'] ? round($done / $nl['recipients'] * 100) : 100,
-    'label'     => $nl['sent_count'] . ' of ' . $nl['recipients'] . ' sent' . ($nl['failed_count'] ? ', ' . $nl['failed_count'] . ' failed' : ''),
+    'label'     => $nl['sent_count'] . ' of ' . $nl['recipients'] . ' sent' . ($nl['failed_count'] ? ', ' . $nl['failed_count'] . ' failed' : '')
+                 . (!empty($r['paused']) ? '. Paused for the hourly email limit; it carries on automatically, even if you close this page.' : ''),
 ]);

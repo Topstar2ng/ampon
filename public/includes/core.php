@@ -280,11 +280,23 @@ function sendHtmlMail(string $to, string $subject, string $html, string $replyTo
         if (!$ok) $error = $mailer->lastError;
     } else {
         $all = array_merge(['MIME-Version: 1.0', 'Content-Type: text/html; charset=UTF-8', 'From: =?UTF-8?B?' . base64_encode(MAIL_FROM_NAME) . '?= <' . MAIL_FROM . '>'], $headers);
-        $ok = @mail($to, '=?UTF-8?B?' . base64_encode($clean($subject)) . '?=', $html, implode("\r\n", $all), '-f' . MAIL_FROM);
+        $ok = @mail($to, '=?UTF-8?B?' . base64_encode($clean($subject)) . '?=', $html, implode("\r\n", $all), '-f' . MAIL_BOUNCE);
         if (!$ok) $error = 'mail() returned false';
     }
     if (dbReady()) dbRun("INSERT INTO am_email_log (to_email, subject, status, error) VALUES (?, ?, ?, ?)", [$to, mb_substr($clean($subject), 0, 250), $ok ? 'sent' : 'failed', $error ?: null]);
     return $ok;
+}
+
+/**
+ * How many bulk emails (newsletters, message copies) may go out right now. The host allows about
+ * 200 emails per hour per domain and silently drops the rest, so bulk mail stops at Settings →
+ * mail_hourly_limit (all mail in the last hour counts) and leaves the remainder for sign-in codes etc.
+ */
+function bulkMailAllowance(): int
+{
+    $limit = max(1, (int)getSetting('mail_hourly_limit', '150'));
+    $used = (int)dbValue("SELECT COUNT(*) FROM am_email_log WHERE created_at > NOW() - INTERVAL 1 HOUR");
+    return max(0, $limit - $used);
 }
 
 function notifyAdmin(string $subject, string $bodyHtml, string $buttonText = '', string $buttonUrl = '', string $replyTo = ''): bool

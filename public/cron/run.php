@@ -3,6 +3,7 @@
 //   */5 * * * * /usr/local/bin/php /home/tecsfrzo/ampon.org/cron/run.php ampon.org >/dev/null 2>&1
 // - sends email copies of messages to members, 40 per run
 // - continues any newsletter that is still sending
+//   (both stay under Settings → mail_hourly_limit, because the host drops mail above ~200 an hour)
 // - re-checks recent unfinished Paystack checkouts
 // - removes visitor IP addresses older than Settings → analytics_ip_days
 // - deletes sign-ups whose email was never verified after 14 days (mostly bots), with their uploads
@@ -17,7 +18,7 @@ sendMessageEmailBatch(40);   // email copies of messages to members
 
 foreach (dbAll("SELECT id FROM am_newsletters WHERE status = 'sending'") as $n) {
     $deadline = time() + 200;
-    do { $r = newsletterSendBatch((int)$n['id'], 40); } while ($r['remaining'] > 0 && time() < $deadline);
+    do { $r = newsletterSendBatch((int)$n['id'], 40); } while ($r['remaining'] > 0 && empty($r['paused']) && time() < $deadline);
 }
 
 if (paystackEnabled()) {
