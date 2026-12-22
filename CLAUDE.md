@@ -29,7 +29,7 @@ The `tecsfrzo` account also hosts **other client sites** (e.g. al-bayyinahschool
 
 - **PHP 8.0 only.** The live account runs PHP 8.0 for every site and per-domain PHP is disabled, so never change the account-wide version. Don't use PHP 8.1+ features: `never` return types, enums, `readonly`, first-class callables `f(...)`, `new` in parameter defaults, or `array_is_list`. `match`, `str_starts_with` and nullsafe `?->` are fine. An unbracketed `a ? b : c ?: d` is a parse error, so add brackets. Test under PHP 8.0 before every deploy (see Testing).
 - **No `rsync --delete`** to production. `deploy.sh` deliberately leaves files on the server that aren't in the repo.
-- **Footer credit:** client sites carry "Designed by Techdavez Integrated Systems" in the footer. Keep it.
+- **Footer credit:** the footer reads "Designed by Tecspectra Technologies Ltd", linked to https://tecspectratechnologies.com/ (changed from the Techdavez credit on 22 Dec 2026, at the user's request). Keep it.
 - **Bump `ASSET_VERSION`** in `public/includes/config.php` whenever CSS or JS changes. Cloudflare sits in front of ampon.org.
 - **Don't publish secrets:** don't print `config.local.php`, Paystack keys, SMTP passwords or member data in logs, commits or chat.
 

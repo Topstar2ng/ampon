@@ -77,7 +77,7 @@
 
     <div class="footer-legal">
       <p>© <?= date('Y') ?> <?= e(ORG['name']) ?>. All rights reserved.</p>
-      <p class="footer-credit">Designed by <a href="https://techdavez.com/" target="_blank" rel="noopener">Techdavez Integrated Systems</a></p>
+      <p class="footer-credit">Designed by <a href="https://tecspectratechnologies.com/" target="_blank" rel="noopener">Tecspectra Technologies Ltd</a></p>
       <ul>
         <li><a href="/privacy">Privacy &amp; cookies</a></li>
         <li><a href="/credits">Photo credits</a></li>
