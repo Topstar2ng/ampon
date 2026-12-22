@@ -49,19 +49,23 @@ echo page_hero([
     <?php if ($limited): ?>
       <div class="form-status is-error mt-m">Too many checks from this connection. Please wait a few minutes.</div>
     <?php elseif ($result === false): ?>
-      <div class="form-card verify-result verify-result--bad mt-m"><h2 class="card-heading">No match found</h2><p class="mt-s">We couldn’t find a current AMPON membership with “<?= e($q) ?>”. Check the code and try again, or <a href="/contact">contact the secretariat</a>.</p></div>
+      <div class="form-card verify-result verify-result--bad mt-m"><h2 class="card-heading">No match found</h2><p class="mt-s">We couldn’t find an AMPON certificate or member matching “<?= e($q) ?>”. This certificate may not be genuine. Check the code and try again, or <a href="/contact">contact the secretariat</a>.</p></div>
     <?php elseif ($result):
         $current = memberInGoodStanding($result); ?>
-      <div class="form-card verify-result<?= $current ? '' : ' verify-result--bad' ?> mt-m">
-        <p class="pill<?= $current ? '' : ' pill--amber' ?>"><?= icon($current ? 'check' : 'bell', 'icon icon--xs') ?><?= $current ? 'Valid membership' : ($result['status'] === 'suspended' ? 'Membership suspended' : 'Membership not current') ?></p>
+      <div class="form-card verify-result mt-m">
+        <p style="display:flex;flex-wrap:wrap;gap:8px">
+          <span class="pill"><?= icon('shield', 'icon icon--xs') ?>Genuine AMPON certificate</span>
+          <span class="pill<?= $current ? '' : ' pill--amber' ?>"><?= icon($current ? 'check' : 'bell', 'icon icon--xs') ?><?= $current ? 'Membership current' : ($result['status'] === 'suspended' ? 'Membership suspended' : 'Membership not current') ?></span>
+        </p>
         <h2 class="mt-s"><?= e(memberName($result)) ?></h2>
         <dl class="receipt mt-s">
           <dt>Membership no.</dt><dd><?= e($result['membership_no']) ?></dd>
           <dt>Category</dt><dd><?= e(categoryLabel($result['category'])) ?> — <?= e(MEMBER_CATEGORIES[$result['category']]['code']) ?></dd>
           <?php if ($issuedOn): ?><dt>Certificate dated</dt><dd><?= e($issuedOn->format('j F Y')) ?></dd><?php endif; ?>
           <dt>Member since</dt><dd><?= e(niceDate($result['approved_at'], 'F Y')) ?></dd>
-          <dt><?= $current ? 'Valid until' : 'Status' ?></dt><dd><?= $current ? e(niceDate(certificateValidUntil($result), 'j F Y')) : 'Dues for ' . date('Y') . ' not yet settled' ?></dd>
+          <dt><?= $current ? 'Membership valid until' : 'Membership status' ?></dt><dd><?= $current ? e(niceDate(certificateValidUntil($result), 'j F Y')) : ($result['status'] === 'suspended' ? 'Suspended' : 'Dues for ' . date('Y') . ' not yet settled') ?></dd>
         </dl>
+        <p class="mt-s"><small><strong>Genuine</strong> means this certificate number belongs to a registered AMPON member. <strong>Current</strong> means their membership dues for <?= date('Y') ?> are paid.</small></p>
       </div>
     <?php endif; ?>
   </div>
