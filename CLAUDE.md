@@ -51,7 +51,7 @@ git clone tecspectra:repositories/ampon && cd ampon
 
 ## What's built
 
-Each of these has a numbered migration in `public/database/migrations/` (001 to 007 are applied on the live site).
+Each of these has a numbered migration in `public/database/migrations/` (001 to 008 are applied on the live site).
 - Public site and News: comments (visitors' comments moderated) and star ratings.
 - Member portal:
   - registration with spam protection and the "prove you are human" sum
@@ -70,6 +70,7 @@ Each of these has a numbered migration in `public/database/migrations/` (001 to 
   - Members pay any number of years, oldest first. Admins record a range of years on the member page.
   - Keep `duesOutstandingYears()` (PHP) and `duesOutstandingSql()` (SQL) in step.
   - No dues history came over from the old portal: its `membership_dues` table held only 1 unconfirmed row.
+- **Outgoing email limit** (migration 008, live since 22 Dec 2026): the host drops mail above about 200 an hour per domain, while `mail()` still returns true and `am_email_log` says "sent". Newsletters and message copies therefore pause at Settings → Email → **Most emails per hour** (`mail_hourly_limit`, default 150; every email in the last hour counts) and cron carries on later. Bounces go to `mail2ampon@ampon.org` (`MAIL_BOUNCE`), because `no-reply@ampon.org` has no mailbox and the domain's default address is set to `:fail:`.
 - **Admin panel:**
   - roles, with 2FA required for every admin
   - members, imports and bulk delete of spam applications
