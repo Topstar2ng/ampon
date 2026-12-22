@@ -70,7 +70,7 @@ Each of these has a numbered migration in `public/database/migrations/` (001 to 
   - Members pay any number of years, oldest first. Admins record a range of years on the member page.
   - Keep `duesOutstandingYears()` (PHP) and `duesOutstandingSql()` (SQL) in step.
   - No dues history came over from the old portal: its `membership_dues` table held only 1 unconfirmed row.
-- **Outgoing email limit** (migration 008, live since 22 Dec 2026): the host drops mail above about 200 an hour per domain, while `mail()` still returns true and `am_email_log` says "sent". Newsletters and message copies therefore pause at Settings → Email → **Most emails per hour** (`mail_hourly_limit`, default 150; every email in the last hour counts) and cron carries on later. Bounces go to `mail2ampon@ampon.org` (`MAIL_BOUNCE`), because `no-reply@ampon.org` has no mailbox and the domain's default address is set to `:fail:`.
+- **Outgoing email limit** (migration 008, live since 22 Dec 2026): the host drops mail above about 200 an hour per domain, while `mail()` still returns true and `am_email_log` says "sent". Newsletters and message copies therefore pause at Settings → Email → **Most emails per hour** (`mail_hourly_limit`, default 150; every email in the last hour counts) and cron carries on later. Bounces go to `mail2ampon@ampon.org` (`MAIL_BOUNCE`), because `no-reply@ampon.org` has no mailbox and the domain's default address is set to `:fail:`. The server's mail system also rejects any line over 4096 characters, so `sendHtmlMail()` sends the body as base64 in 76-character lines; keep that (before this, every long newsletter bounced).
 - **Admin panel:**
   - roles, with 2FA required for every admin
   - members, imports and bulk delete of spam applications

@@ -279,8 +279,10 @@ function sendHtmlMail(string $to, string $subject, string $html, string $replyTo
         $ok = $mailer->send(MAIL_FROM, MAIL_FROM_NAME, $to, $clean($subject), $html, $headers);
         if (!$ok) $error = $mailer->lastError;
     } else {
-        $all = array_merge(['MIME-Version: 1.0', 'Content-Type: text/html; charset=UTF-8', 'From: =?UTF-8?B?' . base64_encode(MAIL_FROM_NAME) . '?= <' . MAIL_FROM . '>'], $headers);
-        $ok = @mail($to, '=?UTF-8?B?' . base64_encode($clean($subject)) . '?=', $html, implode("\r\n", $all), '-f' . MAIL_BOUNCE);
+        // Base64 in 76-character lines: the server's mail system rejects any line over 4096 characters,
+        // which long newsletters (HTML on one line) easily exceed.
+        $all = array_merge(['MIME-Version: 1.0', 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', 'From: =?UTF-8?B?' . base64_encode(MAIL_FROM_NAME) . '?= <' . MAIL_FROM . '>'], $headers);
+        $ok = @mail($to, '=?UTF-8?B?' . base64_encode($clean($subject)) . '?=', rtrim(chunk_split(base64_encode($html), 76, "\r\n")), implode("\r\n", $all), '-f' . MAIL_BOUNCE);
         if (!$ok) $error = 'mail() returned false';
     }
     if (dbReady()) dbRun("INSERT INTO am_email_log (to_email, subject, status, error) VALUES (?, ?, ?, ?)", [$to, mb_substr($clean($subject), 0, 250), $ok ? 'sent' : 'failed', $error ?: null]);
